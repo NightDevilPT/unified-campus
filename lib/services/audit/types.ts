@@ -23,6 +23,7 @@ export type AuditEntry = {
   after?: object;
   request?: AuditRequest; // gives ip and user agent
   ip?: string; // use instead of `request` when there is none
+  userAgent?: string; // same, for the browser
 };
 
 // ---- Reading a log back as a sentence ----

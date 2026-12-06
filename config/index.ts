@@ -3,6 +3,7 @@ import { databaseConfig } from "./database.config";
 import { emailConfig } from "./email.config";
 import { redisConfig } from "./redis.config";
 import { jwtConfig } from "./jwt.config";
+import { networkConfig } from "./network.config";
 import { loggerConfig } from "./logger.config";
 import { idempotencyConfig } from "./idempotency.config";
 
@@ -15,5 +16,6 @@ export const config = {
   jwt: jwtConfig,
   email: emailConfig,
   database: databaseConfig,
+  network: networkConfig,
   secrets: secretsConfig,
 };

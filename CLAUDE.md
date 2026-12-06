@@ -4,7 +4,7 @@ Follow these rules in every change.
 
 ## General
 1. **Check first, then create.** Before making any logic, component, hook, type or helper, search the project for one that already exists. Use it (or extend it) when it fits. Create a new one only when nothing does. See "Existing building blocks" below.
-2. **Do only what was asked.** Write the least code that solves the task. No extra files, folders, config, helpers or abstractions. If something extra seems needed, ask first. Short comments, only where the reason is not obvious. Build one module or step at a time.
+2. **Do only what was asked.** Write the least code that solves the task. No extra files, folders, config, helpers or abstractions. Put new code in an existing file when it fits; ask before adding a new file. If something extra seems needed, ask first. Short comments, only where the reason is not obvious. Build one module or step at a time.
 3. **Never install or remove packages.** Do not run `npm install` or `npm uninstall`. After the change, tell the user which package to install and why.
 4. **Verify before you finish.** Run `npx tsc --noEmit` and `npx eslint <changed files>`. Test the change when it can run. Say clearly what was not tested.
 5. **This is Next.js 16, not the one you know.** Read `node_modules/next/dist/docs/` before using a Next.js API. The file is `proxy.ts`, not `middleware.ts`.
@@ -39,7 +39,7 @@ Follow these rules in every change.
 9. **State lives in `components/context/`.** Contexts manage each module's actions and tasks (user auth, modules, tenant, etc.). Shared state always goes through a context.
 
 ## Pages and API
-10. **Pages and routes stay thin.** A page only composes components and calls logic. An API route only reads the request and returns the response. No business logic, types or validation inside `app/`. Exception: a tiny endpoint that nothing else reuses (such as `/api/health`) may keep its code in `route.ts`.
+10. **Pages and routes stay thin.** A page only composes components and calls logic. An API route only reads the request, calls the logic and builds the response (cookies included). No business logic, types or validation inside `app/`. Exception: a tiny endpoint that nothing else reuses (such as `/api/health`) may keep its code in `route.ts`.
 11. **All API code lives in `app/api/`** (split by portal as in the map). The route imports its logic from `lib/<feature>/index.ts`, and its types and validation from the same folder.
 12. **Every API answers in one format** (see rule 20): `{ success, statusCode, message, data, error, pagination, meta? }`. Share types with the frontend using `import type` from `lib/services/response/types.ts`.
 13. **A GET route that must run on every request** (health, live data) starts with `await connection()`, so Next.js does not freeze it at build time.
@@ -52,17 +52,17 @@ Follow these rules in every change.
     ├── types.ts        types for this feature
     └── validation.ts   input validation for this feature
     ```
-    A file with only one or two small types may keep them inside itself (for example the seed).
+    A feature folder holds only these three files; helper code goes inside `index.ts` (or `utils/`), never in an extra file. `lib/` logic takes plain values (a cookie string, `RequestContext`) and returns plain results; it never imports `NextRequest`/`NextResponse` or builds a response, so other features can reuse it. A file with only one or two small types may keep them inside itself (for example the seed).
 15. **Reusable logic** (used by more than one feature, such as mail or logger) is a service:
     ```
     lib/services/<service>/
     ├── <service>.service.ts   a class, plus its one exported instance (e.g. `export const logger = new LoggerService()`)
     └── types.ts               used when there are 2 or more types (1 small type may stay in the service file)
     ```
-16. **Helpers go in `utils/`**, one file per concern (`utils/currency.ts`, `utils/date.ts`). Never define a formatter or helper inline in a page, component or route.
+16. **Helpers go in `utils/`**, one file per concern (`utils/currency.ts`, `utils/date.ts`). Never define a formatter or helper inline in a page, component or route. Before adding a file, put the helper in the closest existing one; ask before creating a new file.
 
 ## Use the existing services
-17. **Logging:** logic in `lib/` adds its logs with the logger service (`logger.child("<feature>")`: `info`, `warn`, `error`, ...). Log important steps and every caught error. Never use `console.log`.
+17. **Logging:** logic in `lib/` adds its logs with the logger service (`logger.child("<feature>")`: `info`, `warn`, `error`, ...). Log important steps and every caught error. Never use `console.log`. An unexpected error is answered in the route's `catch` with `response.unexpected(err, "<feature>.<action>")` (logs it, sends the standard 500). `lib/` logic never builds a response.
 18. **Tokens:** create and verify every JWT with the JWT service (`jwtService.generate` and `jwtService.verify`). Never call `jsonwebtoken` directly anywhere else.
 19. **Caching:** cache with the Redis service (`redisService.getOrSet`, `get`, `set`, `del`). Every key gets an expiry, and the key is deleted when its data changes. Rate limiting is separate: it only runs through the rate-limit service and middleware.
 20. **Responses:** every API response is built with the response service (`response.ok`, `created`, `list`, `error`). Never build `NextResponse.json` by hand.
@@ -74,21 +74,24 @@ Follow these rules in every change.
     ├── middleware.ts   the middleware
     └── types.ts        its types (when there are 2 or more)
     ```
-    Settings used by one middleware only live in its own folder (`config.ts`). Settings shared with other code live in `config/`. The security middleware only checks that a request is well formed and safe; each API validates its own fields in its `lib/<feature>/validation.ts`. `proxy.ts` only imports and runs middlewares (it covers `/api/*`). Logic that other features also use goes in `lib/services/`, not inside a middleware.
+    Settings used by one middleware only live in its own folder (`config.ts`: for example the paths the Super Admin guard covers, `middlewares/platform-auth/config.ts`). Settings shared with other code live in `config/`. The security middleware only checks that a request is well formed and safe; each API validates its own fields in its `lib/<feature>/validation.ts`. `proxy.ts` only imports and runs middlewares (it covers `/api/*`). Logic that other features also use goes in `lib/services/`, not inside a middleware.
 22. **One config for the project.** Each area has its own file in `config/` (for example `config/redis.config.ts`). `config/index.ts` combines them into one `config` object, used everywhere with `import { config } from "@/config"`. Environment variables are read only in `config/`. Never read `process.env` or hard-code settings anywhere else. Config is server-only. Only exceptions: `prisma.*.config.ts` (Prisma loads them itself) and the seed (`prisma/platform/seed/`), which read their own env values.
 
 ## Security
 23. **Server-only stays on the server.** Database access, tenant DB URLs, encryption keys, JWT secrets and other secrets live in `lib/` or `config/` and are never sent to the browser or returned in an API response.
-24. **Validate every input** in the feature's `validation.ts` before using it. Never trust request data.
+24. **Validate every input** in the feature's `validation.ts` with zod before using it. Never trust request data. A schema that a form will reuse in the browser must not import `config` or anything server-only (see `lib/platform-auth/validation.ts`).
 25. **Never log or return secrets or internal errors.** Log details on the server with the logger. A 500 response never shows details to the client.
 
 ## Database (Prisma 8)
 26. **Get a database only through `dbService`** (`dbService.platform()`; an institution's database URL from `dbService.tenantUrl(tenantId)`). Never create a Prisma client elsewhere. Query with the ORM: `db.orm.public.<Model>` (`create`, `where(...).first()`, `update`, `deleteAll`...). A write needs a `where` on every path.
 27. **Schema: one file per table** in `prisma/<db>/schema/`, enums in `enum.prisma`. Every file starts with `// use prisma-8`. Columns are camelCase with `@map("snake_case")`, ids are `@onCreate(uuid(7))`, every table has `createdAt` and `updatedAt`. Table design follows `docs/Unified-Campus Database Design.pdf`.
-28. **Never run `prisma contract emit`, migrations or `db update` yourself.** The user runs generate and migrate by hand. After a schema change, say which command to run. The VS Code Prisma extension shows false errors on Prisma 8 files; check them with a temporary emit into a scratch folder, never into the project.
-29. **Never reset or drop a database** to fix a migration or signature problem. Use `db migrate` (or `db update` on a dev database, only when the user asks). Local wipe is the user's call: `npm run platform:seed:reset` (blocked in production) or `docker compose down -v`.
+28. **Never run `prisma contract emit`, migrations or `db update` yourself, unless the user asks you to in that message.** The user normally runs generate and migrate by hand. After a schema change, say which command to run, and note that `tsc` fails on new columns until they generate. The VS Code Prisma extension shows false errors on Prisma 8 files; check them with a temporary emit into a scratch folder, never into the project.
+29. **Never reset or drop a database** to fix a migration or signature problem on your own. Use `db migrate` (or `db update` on a dev database, only when the user asks). A local wipe is the user's call: they run it, or ask for it in that message. Limit it to the Postgres volume (`docker volume rm unified-campus_pgdata`), never Redis or pgAdmin. `npm run platform:seed:reset` (blocked in production) wipes rows only.
 30. **Secrets in the database are stored encrypted** with `encryptSecret` / `decryptSecret` (`utils/secret.ts`, keys from `config.secrets`). Passwords use `hashPassword` (`utils/password.ts`). Never store, log or return the plain value.
 31. **Seeds are safe to run many times** (check before writing). Add a step as `prisma/platform/seed/<name>.seed.ts` exporting a `Seed`, then list it in `seed/index.ts`. Run: `npm run platform:seed` (needs `tsx`); `npm run platform:seed:reset` wipes all rows first (dev only). Seed values come from `.env` (`SUPER_ADMIN`, `SUPER_ADMIN_PASSWORD`, optional `SEED_ADMIN_NAME`).
+
+## Writes: safe repeat and history
+32. **Every create API is wrapped in `idempotencyService.run`** so a retry or double click does not run twice, and **every change to platform data is recorded with `auditService.record`** (pass your transaction when the log must not be lost). The security middleware only checks the Idempotency-Key format; a path that must require the header gets `idempotency: "required"` in `middlewares/security-headers/config.ts`. Exception: APIs that set a session cookie (login, OTP verify) are not wrapped, because a replayed response would not carry the cookie.
 
 ## Existing building blocks (use these, do not rebuild)
 | Need | Use | File |
@@ -97,14 +100,17 @@ Follow these rules in every change.
 | API responses | `response.ok / created / list / error` | `lib/services/response/response.service.ts` |
 | Redis cache | `redisService.get / set / del / incr / getOrSet / ping`. Every key gets an expiry. | `lib/services/redis/redis.service.ts` |
 | Rate limiting | `rateLimitService.check`, used by the rate-limit middleware. Rules are in `middlewares/rate-limit/config.ts`. | `lib/services/rate-limit/rate-limit.service.ts` |
-| Safe repeat of writes | `idempotencyService.run(request, scope, handler)`: saves the first response per Idempotency-Key and replays it for a repeat. Same key with a different request gives 409. A 5xx or a throw frees the key. | `lib/services/idempotency/idempotency.service.ts` |
+| Safe repeat of writes | `idempotencyService.run(request, scope, handler)`: saves the first response per Idempotency-Key and replays it for a repeat. Same key with a different request gives 409. Only a successful JSON response is saved; an error response or a throw frees the key. Use it on every create API. | `lib/services/idempotency/idempotency.service.ts` |
 | Unexpected errors | in a `catch`: `return response.unexpected(err, "<feature>.<action>")` logs it with the request id and answers the standard 500 | `lib/services/response/response.service.ts` |
-| Audit log | `auditService.record({ action: "tenant.created", actorId, tenantId, entity, entityId, before, after, request })`. One table (`audit_logs`) for every module; secrets hidden by field name. Pass your transaction as 2nd argument to save with the change. Read back: `auditService.list({ tenantId, module, page, viewerId })` gives filtered, paginated rows; the sentence is built once at `record` time and stored in `message` ("{actor}" becomes "You", the name or "A user" when read) ("You changed status from ... to ..."), `auditService.changes(before, after)` gives the list. Wording per action in `lib/services/audit/messages.ts`. | `lib/services/audit/audit.service.ts` |
+| Audit log | `auditService.record({ action: "tenant.created", actorId, tenantId, entity, entityId, before, after, request })`. One table (`audit_logs`) for every module; secrets hidden by field name. On an update pass the full old and new record: only the changed fields are stored. Pass your transaction as 2nd argument to save the log with the change. The sentence is built once at `record` time and stored in `message`; wording per action in `lib/services/audit/messages.ts`. Read: `auditService.list({ tenantId, module, page, viewerId })` returns filtered, paginated rows; `{actor}` in `message` becomes "You" (the viewer), the actor's name, or "A user". | `lib/services/audit/audit.service.ts` |
+| Client IP, hide secrets, field diff, text | `clientIp(headers)`, `redact(value)` (secrets hidden, safe JSON), `changedFields(before, after)`, `humanize / formatValue / joinList / capitalize / escapeHtml` | `utils/ip.ts`, `utils/object.ts`, `utils/text.ts` |
+| Super Admin sign-in | `lib/platform-auth/index.ts`: `signIn`, `signInWithOtp`, `requestOtp`, `forgotPassword`, `resetPassword`, `signOut`, `authenticate(cookie)` (use in every platform API), `checkSession` / `renewSession` (layouts), `sessionCookie`. Codes and reset links live hashed in Redis. Password changes only through the emailed link. Settings: `config.jwt.platform`. Guard paths: `middlewares/platform-auth/config.ts`. | `lib/platform-auth/` |
+| Page and API security headers | `applySecurityHeaders`, `pagePolicy` (per-request CSP nonce for pages; directives in `middlewares/security-headers/config.ts`). Client address: `clientIp` believes proxy headers only when `TRUST_PROXY=true` (`config.network`). Mail links use `APP_URL` (`config.email.appUrl`). | `middlewares/security-headers/middleware.ts` |
 | Request timing | adds `meta` (start, end, duration in ms) to responses. | `middlewares/request-timing/middleware.ts` |
 | JWT tokens | `jwtService.generate(payload, "access" \| "refresh")`, `jwtService.verify(token, type)` (uses `jsonwebtoken`) | `lib/services/jwt/jwt.service.ts` |
-| Sending email | `emailService.send({ to, ...template })` (Gmail via nodemailer). Each mail is a template in `lib/services/email/templates/<name>.template.ts` with its own typed params, built on `layout.ts` (app colours). Escape every value with `escapeHtml` (`utils/html.ts`). | `lib/services/email/email.service.ts` |
+| Sending email | `emailService.send({ to, ...template })` (Gmail via nodemailer). Each mail is a template in `lib/services/email/templates/<name>.template.ts` with its own typed params, built on `layout.ts` (app colours). Escape every value with `escapeHtml` (`utils/text.ts`). | `lib/services/email/email.service.ts` |
 | Number spread | `withJitter(value)` | `utils/jitter.ts` |
 | Databases | `dbService.platform()` (platform client), `await dbService.tenantUrl(tenantId)` (decrypted institution URL, server-only). Tenant client comes when the tenant schema exists. | `lib/services/db/db.service.ts` |
-| Encrypt secrets | `encryptSecret(plain, key)`, `decryptSecret(stored, key)` (AES-256-GCM). Keys: `config.secrets`. | `utils/secret.ts` |
+| Encrypt secrets, hash tokens | `encryptSecret(plain, key)`, `decryptSecret(stored, key)` (AES-256-GCM), `sha256Hex(value)` (tokens are stored as this hash). Keys: `config.secrets`. | `utils/secret.ts` |
 | Password hash | `hashPassword(password)` (scrypt, stored as `scrypt$N$salt$hash`; the login check must match this format) | `utils/password.ts` |
 | Platform seed | `npm run platform:seed`, `npm run platform:seed:reset` | `prisma/platform/seed/index.ts` |

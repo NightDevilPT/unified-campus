@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 // AES-256-GCM. Stored layout: iv (12 bytes) | auth tag (16 bytes) | ciphertext.
 // `key` is 32 bytes, base64. The key id is stored beside the value so keys can rotate.
@@ -22,3 +22,6 @@ export const decryptSecret = (stored: Uint8Array, key: string): string => {
     decipher.final(),
   ]).toString("utf8");
 };
+
+// SHA-256 as hex. For tokens, which are long random values: only the hash is stored.
+export const sha256Hex = (value: string): string => createHash("sha256").update(value).digest("hex");

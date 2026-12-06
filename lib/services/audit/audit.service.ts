@@ -1,8 +1,7 @@
 import { dbService } from "@/lib/services/db/db.service";
 import { logger } from "@/lib/services/logger/logger.service";
-import { changedFields } from "@/utils/diff";
 import { clientIp } from "@/utils/ip";
-import { redact, type Json } from "@/utils/redact";
+import { changedFields, redact, type Json } from "@/utils/object";
 import { capitalize, formatValue, humanize, joinList } from "@/utils/text";
 import { messageTemplates } from "./messages";
 import type { AuditChange, AuditDb, AuditEntry, AuditItem, AuditQuery, AuditRecord, DescribeOptions } from "./types";
@@ -47,7 +46,7 @@ export class AuditService {
         before,
         after,
         ip: entry.ip ?? (entry.request ? clientIp(entry.request.headers) : null),
-        userAgent: entry.request?.headers.get("user-agent")?.slice(0, MAX_USER_AGENT) ?? null,
+        userAgent: (entry.userAgent ?? entry.request?.headers.get("user-agent"))?.slice(0, MAX_USER_AGENT) ?? null,
         occurredAt: new Date(),
       });
     } catch (err) {

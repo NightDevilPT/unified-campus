@@ -18,11 +18,14 @@ export class JwtService {
 
   // Returns the payload, or null when the token is invalid, tampered, expired or the wrong type.
   // The type check stops a refresh token being accepted as an access token (they share one secret).
-  verify(token: string, type: TokenType = "access"): VerifiedToken | null {
+  // `ignoreExpiration` still checks the signature but accepts an expired token. Use it only to
+  // recognise a session that needs renewing, never to let a request through.
+  verify(token: string, type: TokenType = "access", options: { ignoreExpiration?: boolean } = {}): VerifiedToken | null {
     try {
       const decoded = jwt.verify(token, config.jwt.secret, {
         algorithms: [ALGORITHM],
         issuer: config.jwt.issuer,
+        ignoreExpiration: options.ignoreExpiration ?? false,
       }) as VerifiedToken;
       return decoded.type === type ? decoded : null;
     } catch {

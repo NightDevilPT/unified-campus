@@ -21,3 +21,7 @@ export const formatValue = (value: unknown, max = 60): string => {
 // ["a", "b", "c"] -> "a, b and c"
 export const joinList = (items: string[]): string =>
   items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+// Escapes text before it is put inside HTML, so user values cannot inject markup.
+export const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

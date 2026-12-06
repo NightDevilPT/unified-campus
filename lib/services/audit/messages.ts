@@ -8,6 +8,6 @@ export const messageTemplates: Record<string, string> = {
   "auth.sign_out": "{actor} signed out.",
   "auth.failed_sign_in": "A sign-in attempt failed for {after.email}.",
   "auth.locked": "The account was locked after repeated failed sign-ins.",
-  "auth.password_changed": "{actor} changed the password.",
-  "auth.password_reset": "{actor} reset the password.",
+  "auth.password_reset_requested": "A password reset link was sent to {after.email}.",
+  "auth.password_reset": "{actor} reset the password with an emailed link.",
 };

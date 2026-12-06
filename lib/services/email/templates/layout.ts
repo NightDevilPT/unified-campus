@@ -1,4 +1,4 @@
-import { escapeHtml } from "@/utils/html";
+import { escapeHtml } from "@/utils/text";
 
 // App theme colours as hex (email clients do not support oklch). Source: app/globals.css.
 const COLOR = {
