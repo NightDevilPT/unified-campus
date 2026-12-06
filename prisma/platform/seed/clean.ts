@@ -10,9 +10,9 @@ const log = logger.child("seed:clean");
 // stay. This wipes tenant database URLs, payments and the audit log too. All or nothing.
 // When you add a table, add a step here: the check below fails if one is missing.
 const steps: [table: string, run: (tx: Tx) => PromiseLike<unknown>][] = [
-  ["auth_events", (tx) => tx.orm.public.AuthEvent.where((r) => r.id.isNotNull()).deleteAll()],
+  ["idempotency_keys", (tx) => tx.orm.public.IdempotencyKey.where((r) => r.id.isNotNull()).deleteAll()],
   ["auth_tokens", (tx) => tx.orm.public.AuthToken.where((r) => r.id.isNotNull()).deleteAll()],
-  ["platform_audit_log", (tx) => tx.orm.public.PlatformAuditLog.where((r) => r.id.isNotNull()).deleteAll()],
+  ["audit_logs", (tx) => tx.orm.public.AuditLog.where((r) => r.id.isNotNull()).deleteAll()],
   ["payment_entries", (tx) => tx.orm.public.PaymentEntry.where((r) => r.id.isNotNull()).deleteAll()],
   ["tenant_usage_snapshots", (tx) => tx.orm.public.TenantUsageSnapshot.where((r) => r.id.isNotNull()).deleteAll()],
   ["tenant_modules", (tx) => tx.orm.public.TenantModule.where((r) => r.tenantId.isNotNull()).deleteAll()],

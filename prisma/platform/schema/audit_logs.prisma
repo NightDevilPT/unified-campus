@@ -1,0 +1,30 @@
+// use prisma-8
+// audit_logs: ONE append-only history table for the whole platform database. Every module writes
+// here through the audit service: Super Admin changes (tenant.created, module.disabled,
+// payment.verified), sign-ins (auth.sign_in, auth.failed_sign_in, auth.locked) and so on.
+// Never edited or deleted. actor_id is null for the system or an unknown user. No secrets inside
+// (the audit service hides them). The tenant database gets its own table of the same shape.
+
+model AuditLog {
+  id         BigInt(as: number)    @id @default(autoincrement())
+  module     String // area of the app, the part of `action` before the dot: auth, tenant, payment
+  action     String // "<thing>.<verb>", for example: module.disabled
+  message    String // the sentence, built once when the log is saved; "{actor}" stands for who did it
+  result     log_result            @default(success)
+  actorId    Uuid?                 @map("actor_id")
+  actor      PlatformUser?         @relation(fields: [actorId], references: [id])
+  tenantId   Uuid?                 @map("tenant_id")
+  tenant     Tenant?               @relation(fields: [tenantId], references: [id])
+  entity     String? // kind of record that changed: tenant, subscription, ...
+  entityId   Uuid?                 @map("entity_id")
+  before     Json(storage: jsonb)?
+  after      Json(storage: jsonb)?
+  ip         String?
+  userAgent  String?               @map("user_agent")
+  occurredAt DateTime              @map("occurred_at")
+
+  @@index([tenantId, occurredAt])
+  @@index([actorId, occurredAt])
+  @@index([module, occurredAt])
+  @@map("audit_logs")
+}

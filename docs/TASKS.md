@@ -15,33 +15,40 @@ Legend: `[x]` done, `[ ]` to do, `[~]` partly done.
 - [x] Redis service (every key expires)
 - [x] Rate limit (sliding window, Redis with memory fallback) in `proxy.ts`
 - [x] Response service (one response format, default messages and status codes)
-- [x] Request timing middleware (`meta` in responses)
-- [x] One config (`config/`)
+- [x] Request timing middleware (`meta` in responses, plus `requestId`)
+- [x] Security middleware (`middlewares/security-headers/`): security headers, request id, URL/body size/content-type limits, valid JSON body, Idempotency-Key format check, attack-text logging (log only) on URL and body. Each API checks its own fields.
+- [x] Rate-limit config moved into its middleware (`middlewares/rate-limit/config.ts`)
+- [x] One config (`config/`) for shared settings; settings used by one middleware live in that middleware's folder
 - [x] JWT service (access and refresh)
 - [x] Email service and welcome template
-- [x] Platform schema: 13 tables plus `auth_tokens` (`prisma/platform/schema/`), one migration
+- [~] Platform schema: 14 tables (`prisma/platform/schema/`). The first migration has 13; `idempotency_keys` is not migrated yet (see "Before you start")
 - [x] Platform seed: first Super Admin, safe to re-run, plus a reset for dev (`npm run platform:seed`, `platform:seed:reset`)
 - [x] Secrets: AES-256-GCM encrypt/decrypt (`utils/secret.ts`), password hash (`utils/password.ts`)
 - [x] DB service: `dbService.platform()`, `dbService.tenantUrl(tenantId)`
 - [x] Rule book (`CLAUDE.md`)
 
-Loose ends to tidy before moving on:
-- [ ] Remove unused imports in `app/api/health/route.ts` (3 ESLint warnings)
-- [ ] Rule 8: make `app/page.tsx` and `app/layout.tsx` arrow functions with the default export at the bottom
-- [ ] Install `@types/nodemailer` if the type-check asks for it (`npm i -D @types/nodemailer`)
-- [ ] Install `tsx` (`npm i -D tsx`), needed by the seed scripts
+### Before you start (you run these; they are not code tasks)
+- [ ] The history table is now ONE table, `audit_logs`, with a `message` column. Run `npm run platform:generate` (until then `tsc` reports `message` missing), then reset the database and make one migration (commands in chat), then `npm run platform:seed`. (`clean.ts` already has the step.)
+- [ ] `npm run platform:seed` to create the Super Admin (`SUPER_ADMIN`, `SUPER_ADMIN_PASSWORD` in `.env`)
+
+Loose ends to tidy (small, can be done alongside task 2):
+- [ ] Rule 8: `app/page.tsx` and `app/layout.tsx` as arrow functions with the default export at the bottom (also `theme-toggle`, `theme-provider`)
+- [ ] Add a `.env.example` listing every variable the project reads (no real values), so a new machine can start
+- [ ] `/api/health` shows `redis` and mail state to anyone: decide if that stays public
+
+(Done: `tsx` and `@types/nodemailer` are installed; health route cleaned; the test `health/check` route was removed.)
 
 ---
 
 ## Phase 1: Platform side (Super Admin)
 
-### 1. Shared API plumbing
+### 1. Shared API plumbing (mostly done)
 **Needs:** nothing
-- [ ] API handler wrapper: reads the request, validates input, turns thrown errors into the standard response (a 500 never shows details)
-- [ ] Validation pattern in `lib/<feature>/validation.ts` (one example feature to copy)
-- [ ] Audit writer: one function that writes `platform_audit_log` (actor, tenant, action, entity, before/after, ip). No secrets inside.
-- [ ] Request ID on every request (for logs)
-- [ ] Security headers
+- [x] Request ID, security headers, request guard, Idempotency-Key format (security middleware)
+- [x] Routes return `response.ok / created / error`; each API validates its own input in `lib/<feature>/validation.ts` (the first real feature, task 2, is the example to copy)
+- [x] Idempotency replay: `idempotencyService.run(request, scope, handler)` (`lib/services/idempotency/`). First response is saved in `idempotency_keys`; a repeat gets it back (header `Idempotent-Replayed: true`); same key with a different request gives 409; only a successful JSON response is saved; an error response or a throw frees the key. Wrap the handler of each create API with it (first use: task 4).
+- [x] Unexpected errors: in a `catch`, `return response.unexpected(err, "<feature>.<action>")` logs the real error with the request id and answers the standard 500. Every `lib/` function that does work uses it.
+- [x] Audit service (`lib/services/audit/`): `auditService.record({ action: "<thing>.<verb>", actorId, tenantId, entity, entityId, before, after, request })` writes ONE table, `audit_logs`, for every module (changes, sign-ins, failures). Secrets are hidden by field name. Pass your transaction as the second argument to save the log with the change. Needs the migration below first.
 
 ### 2. Super Admin sign-in
 **Needs:** 1
@@ -51,15 +58,17 @@ Loose ends to tidy before moving on:
   - [ ] Cookie carries the access token only
   - [ ] Revoke on sign-out, on password change, and when `session_version` changes
   - [ ] Lockout after repeated failures (`failed_attempts`, `locked_until`)
-  - [ ] Write `auth_events` (sign in, failed sign in, sign out, locked, password changed)
+  - [ ] Write `audit_logs` rows with `auditService.record` (`auth.sign_in`, `auth.failed_sign_in`, `auth.sign_out`, `auth.locked`, `auth.password_changed`)
   - [ ] Forced password change when `must_change_password` is true
+- [ ] Cookie rules: `HttpOnly`, `Secure`, `SameSite`, and an Origin check on every write request (cookie sign-in needs protection against cross-site requests). Put the check in the security middleware.
+- [ ] Rate limits for the auth APIs (`middlewares/rate-limit/config.ts`, for example 10 per minute on login)
 - [ ] APIs in `app/api/platform/auth/` (login, logout, me, change password)
 - [ ] Guard in `proxy.ts` for the Super Admin pages and APIs
 - [ ] Super Admin login page (wireframes A1, A2)
 - [ ] Platform shell: menu, header, sign-out (wireframe group H)
 
 ### 3. Modules and actions seed
-**Needs:** seed runner (done)
+**Needs:** seed runner (done). Can run in parallel with task 2.
 - [ ] `modules.seed.ts`: 21 rows. Core (13): dashboard, academic_setup, roles_permissions, user_management, student, teacher, attendance, timetable, exam, fee, leave, notice, report. Optional (8): front_office, transport, hostel, library, inventory, hr, payroll, communication
 - [ ] `module-actions.seed.ts`: the actions of each module (student: create, read, update, delete, promote, import; teacher also assign class and assign subject; and so on)
 - [ ] Add both to `prisma/platform/seed/index.ts`, in order
@@ -72,7 +81,8 @@ Loose ends to tidy before moving on:
 - [ ] Connection test function (used by the wizard and the daily job)
 - [ ] APIs in `app/api/platform/tenants/`
 - [ ] Screens: dashboard, institutions list, empty state, wizard step 1 (wireframes B1 to B5)
-- [ ] Every change writes an audit row
+- [ ] Every change writes an audit row (add the audit writer here, see task 1)
+- [ ] Wrap the create APIs with `idempotencyService.run` and use `response.unexpected` in catch blocks (see task 1)
 
 ### 5. File storage service
 **Needs:** 2
@@ -119,7 +129,7 @@ Loose ends to tidy before moving on:
 ### 10. Tenant schema
 **Needs:** 4
 - [ ] `prisma/tenant/schema/`: one file per table plus `enum.prisma`, first line `// use prisma-8`
-- [ ] Tables (Database Design §5): `users`, `roles`, `role_module_access`, `user_roles`, `rbac_versions`, `tenant_settings`, `auth_events`, `invite_tokens`, `guardians`, `student_guardians`, `students`, `student_enrollments`, academic setup tables, `number_sequences`, `stored_files`, audit log
+- [ ] Tables (Database Design §5): `users`, `roles`, `role_module_access`, `user_roles`, `rbac_versions`, `tenant_settings`, `audit_logs`, `invite_tokens`, `guardians`, `student_guardians`, `students`, `student_enrollments`, academic setup tables, `number_sequences`, `stored_files`, audit log
 - [ ] `tenant_id` on every table; unique keys scoped by tenant
 - [ ] npm scripts: `tenant:generate`, `tenant:migration:*`
 - [ ] Tenant migration run against one URL (`--db <url>`), used by activation and releases
@@ -146,7 +156,7 @@ Loose ends to tidy before moving on:
 ### 13. Tenant sign-in, session and the request gates
 **Needs:** 10, 11, 12
 - [ ] Tenant resolve from the URL slug (404 or "school unavailable" for missing, suspended or archived)
-- [ ] Tenant sign-in: password, lockout, `auth_events` in the tenant database, forced password change on first login
+- [ ] Tenant sign-in: password, lockout, sign-in rows in the tenant database `audit_logs` (same shape as the platform one), forced password change on first login
 - [ ] Session with realm, `tenantId`, `userId`, role ids and `session_version`
 - [ ] The five gates on every request, in order: session matches slug, tenant active (`TENANT_SUSPENDED`), subscription valid (`SUBSCRIPTION_EXPIRED`), module on and in date (`MODULE_EXPIRED`), role allows (`PERMISSION_DENIED`)
 - [ ] Permission engine `can(user, action, record)`: levels (Viewer, Editor, Manager, Full control), scopes (own, linked, assigned, team, all), combined roles, no deny rules
@@ -206,7 +216,11 @@ Later (Build Plan phase 4): support tickets, announcements, optional modules (fr
 5. **Student login** on or off by default; **field-level permissions** needed before launch?
 6. **Retention** of data after a long expiry or cancellation.
 
+7. **Automated tests.** There is no test runner yet. Decide (Vitest is the usual choice) before task 2, since sign-in and the permission engine need tests.
+8. **Deploy target.** Where the app, Postgres and Redis will run (affects job hosting, the client IP header the rate limit trusts, and HTTPS/HSTS).
+
 ## Not tested yet
 
 - Seed, reset and the db service have only run on a local database with the first migration; nothing runs in CI.
+- Security middleware and rate limit were checked by hand against the dev server (health API only). No POST route exists yet, so the body checks have only been seen on a 405 path.
 - The tenant side does not exist yet, so `dbService.tenantUrl` has not been exercised with a real row.

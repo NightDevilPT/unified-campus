@@ -17,50 +17,50 @@
     "postcheck": []
   },
   {
-    "id": "table.auth_events",
-    "label": "Create table \"auth_events\"",
-    "summary": "Creates table \"auth_events\"",
+    "id": "table.audit_logs",
+    "label": "Create table \"audit_logs\"",
+    "summary": "Creates table \"audit_logs\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "table",
-        "name": "auth_events"
+        "name": "audit_logs"
       }
     },
     "precheck": [
       {
-        "description": "ensure table \"auth_events\" does not exist",
+        "description": "ensure table \"audit_logs\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
         "params": [
-          "\"public\".\"auth_events\""
+          "\"public\".\"audit_logs\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "table \"auth_events\""
+          "object": "table \"audit_logs\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create table \"auth_events\"",
-        "sql": "CREATE TABLE \"public\".\"auth_events\" (\n  \"actor_id\" uuid NOT NULL,\n  \"event\" text NOT NULL,\n  \"id\" BIGSERIAL NOT NULL,\n  \"ip\" text,\n  \"occurred_at\" timestamptz(3) NOT NULL,\n  \"result\" text NOT NULL,\n  \"user_agent\" text,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"auth_events_event_check_f91c2522\" CHECK (\"event\" IN ('sign_in', 'sign_out', 'failed_sign_in', 'password_changed', 'password_reset', 'locked')),\n  CONSTRAINT \"auth_events_result_check_3790bf2f\" CHECK (\"result\" IN ('success', 'failed'))\n)",
+        "description": "create table \"audit_logs\"",
+        "sql": "CREATE TABLE \"public\".\"audit_logs\" (\n  \"action\" text NOT NULL,\n  \"actor_id\" uuid,\n  \"after\" jsonb,\n  \"before\" jsonb,\n  \"entity\" text,\n  \"entity_id\" uuid,\n  \"id\" BIGSERIAL NOT NULL,\n  \"ip\" text,\n  \"module\" text NOT NULL,\n  \"occurred_at\" timestamptz(3) NOT NULL,\n  \"result\" text DEFAULT 'success' NOT NULL,\n  \"tenant_id\" uuid,\n  \"user_agent\" text,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"audit_logs_result_check_3790bf2f\" CHECK (\"result\" IN ('success', 'failed'))\n)",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify table \"auth_events\" exists",
+        "description": "verify table \"audit_logs\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
         "params": [
-          "\"public\".\"auth_events\"",
+          "\"public\".\"audit_logs\"",
           "r",
           "p"
         ],
         "expectation": {
           "expects": "present",
-          "object": "table \"auth_events\""
+          "object": "table \"audit_logs\""
         }
       }
     ]
@@ -110,6 +110,55 @@
         "expectation": {
           "expects": "present",
           "object": "table \"auth_tokens\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.idempotency_keys",
+    "label": "Create table \"idempotency_keys\"",
+    "summary": "Creates table \"idempotency_keys\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "idempotency_keys"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"idempotency_keys\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"idempotency_keys\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"idempotency_keys\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"idempotency_keys\"",
+        "sql": "CREATE TABLE \"public\".\"idempotency_keys\" (\n  \"created_at\" timestamptz(3) NOT NULL,\n  \"expires_at\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"key\" text NOT NULL,\n  \"method\" text NOT NULL,\n  \"path\" text NOT NULL,\n  \"request_hash\" text NOT NULL,\n  \"response_body\" jsonb,\n  \"response_status\" int2,\n  \"scope\" text NOT NULL,\n  \"status\" text DEFAULT 'processing' NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"idempotency_keys_status_check_96209a7b\" CHECK (\"status\" IN ('processing', 'completed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"idempotency_keys\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"idempotency_keys\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"idempotency_keys\""
         }
       }
     ]
@@ -257,55 +306,6 @@
         "expectation": {
           "expects": "present",
           "object": "table \"payment_entries\""
-        }
-      }
-    ]
-  },
-  {
-    "id": "table.platform_audit_log",
-    "label": "Create table \"platform_audit_log\"",
-    "summary": "Creates table \"platform_audit_log\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "table",
-        "name": "platform_audit_log"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure table \"platform_audit_log\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "table \"platform_audit_log\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create table \"platform_audit_log\"",
-        "sql": "CREATE TABLE \"public\".\"platform_audit_log\" (\n  \"action\" text NOT NULL,\n  \"actor_id\" uuid,\n  \"after\" jsonb,\n  \"before\" jsonb,\n  \"entity\" text,\n  \"entity_id\" uuid,\n  \"id\" BIGSERIAL NOT NULL,\n  \"ip\" text,\n  \"occurred_at\" timestamptz(3) NOT NULL,\n  \"tenant_id\" uuid,\n  PRIMARY KEY (\"id\")\n)",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify table \"platform_audit_log\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log\"",
-          "r",
-          "p"
-        ],
-        "expectation": {
-          "expects": "present",
-          "object": "table \"platform_audit_log\""
         }
       }
     ]
@@ -750,6 +750,54 @@
     ]
   },
   {
+    "id": "unique.idempotency_keys.idempotency_keys_scope_key_key",
+    "label": "Add unique constraint on \"idempotency_keys\" (scope, key)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "idempotency_keys_scope_key_key",
+        "table": "idempotency_keys"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"idempotency_keys_scope_key_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "idempotency_keys_scope_key_key",
+          "public",
+          "\"public\".\"idempotency_keys\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"idempotency_keys_scope_key_key\" on \"idempotency_keys\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"idempotency_keys_scope_key_key\"",
+        "sql": "ALTER TABLE \"public\".\"idempotency_keys\" ADD CONSTRAINT \"idempotency_keys_scope_key_key\" UNIQUE (\"scope\", \"key\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"idempotency_keys_scope_key_key\" exists on (scope, key)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "idempotency_keys_scope_key_key",
+          "public",
+          "\"public\".\"idempotency_keys\"",
+          "u",
+          "[\"scope\",\"key\"]"
+        ]
+      }
+    ]
+  },
+  {
     "id": "unique.payment_entries.payment_entries_provider_provider_ref_key",
     "label": "Add unique constraint on \"payment_entries\" (provider, provider_ref)",
     "operationClass": "additive",
@@ -942,47 +990,47 @@
     ]
   },
   {
-    "id": "index.auth_events.auth_events_actor_id_idx_69a2164d",
-    "label": "Create index \"auth_events_actor_id_idx_69a2164d\" on \"auth_events\"",
+    "id": "index.audit_logs.audit_logs_actor_id_idx_69a2164d",
+    "label": "Create index \"audit_logs_actor_id_idx_69a2164d\" on \"audit_logs\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "index",
-        "name": "auth_events_actor_id_idx_69a2164d",
-        "table": "auth_events"
+        "name": "audit_logs_actor_id_idx_69a2164d",
+        "table": "audit_logs"
       }
     },
     "precheck": [
       {
-        "description": "ensure index \"auth_events_actor_id_idx_69a2164d\" does not exist",
+        "description": "ensure index \"audit_logs_actor_id_idx_69a2164d\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
         "params": [
-          "\"public\".\"auth_events_actor_id_idx_69a2164d\""
+          "\"public\".\"audit_logs_actor_id_idx_69a2164d\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "index \"auth_events_actor_id_idx_69a2164d\""
+          "object": "index \"audit_logs_actor_id_idx_69a2164d\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create index \"auth_events_actor_id_idx_69a2164d\"",
-        "sql": "CREATE INDEX \"auth_events_actor_id_idx_69a2164d\" ON \"public\".\"auth_events\" (\"actor_id\")",
+        "description": "create index \"audit_logs_actor_id_idx_69a2164d\"",
+        "sql": "CREATE INDEX \"audit_logs_actor_id_idx_69a2164d\" ON \"public\".\"audit_logs\" (\"actor_id\")",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify index \"auth_events_actor_id_idx_69a2164d\" exists on \"auth_events\" with the planned definition",
+        "description": "verify index \"audit_logs_actor_id_idx_69a2164d\" exists on \"audit_logs\" with the planned definition",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
         "params": [
-          "\"public\".\"auth_events_actor_id_idx_69a2164d\"",
+          "\"public\".\"audit_logs_actor_id_idx_69a2164d\"",
           "i",
           "I",
-          "\"public\".\"auth_events\"",
+          "\"public\".\"audit_logs\"",
           "btree",
           "[\"actor_id\"]"
         ]
@@ -990,49 +1038,193 @@
     ]
   },
   {
-    "id": "index.auth_events.auth_events_actor_id_occurred_at_idx_ea4e8e13",
-    "label": "Create index \"auth_events_actor_id_occurred_at_idx_ea4e8e13\" on \"auth_events\"",
+    "id": "index.audit_logs.audit_logs_actor_id_occurred_at_idx_ea4e8e13",
+    "label": "Create index \"audit_logs_actor_id_occurred_at_idx_ea4e8e13\" on \"audit_logs\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "index",
-        "name": "auth_events_actor_id_occurred_at_idx_ea4e8e13",
-        "table": "auth_events"
+        "name": "audit_logs_actor_id_occurred_at_idx_ea4e8e13",
+        "table": "audit_logs"
       }
     },
     "precheck": [
       {
-        "description": "ensure index \"auth_events_actor_id_occurred_at_idx_ea4e8e13\" does not exist",
+        "description": "ensure index \"audit_logs_actor_id_occurred_at_idx_ea4e8e13\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
         "params": [
-          "\"public\".\"auth_events_actor_id_occurred_at_idx_ea4e8e13\""
+          "\"public\".\"audit_logs_actor_id_occurred_at_idx_ea4e8e13\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "index \"auth_events_actor_id_occurred_at_idx_ea4e8e13\""
+          "object": "index \"audit_logs_actor_id_occurred_at_idx_ea4e8e13\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create index \"auth_events_actor_id_occurred_at_idx_ea4e8e13\"",
-        "sql": "CREATE INDEX \"auth_events_actor_id_occurred_at_idx_ea4e8e13\" ON \"public\".\"auth_events\" (\"actor_id\", \"occurred_at\")",
+        "description": "create index \"audit_logs_actor_id_occurred_at_idx_ea4e8e13\"",
+        "sql": "CREATE INDEX \"audit_logs_actor_id_occurred_at_idx_ea4e8e13\" ON \"public\".\"audit_logs\" (\"actor_id\", \"occurred_at\")",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify index \"auth_events_actor_id_occurred_at_idx_ea4e8e13\" exists on \"auth_events\" with the planned definition",
+        "description": "verify index \"audit_logs_actor_id_occurred_at_idx_ea4e8e13\" exists on \"audit_logs\" with the planned definition",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
         "params": [
-          "\"public\".\"auth_events_actor_id_occurred_at_idx_ea4e8e13\"",
+          "\"public\".\"audit_logs_actor_id_occurred_at_idx_ea4e8e13\"",
           "i",
           "I",
-          "\"public\".\"auth_events\"",
+          "\"public\".\"audit_logs\"",
           "btree",
           "[\"actor_id\",\"occurred_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_logs.audit_logs_module_occurred_at_idx_8d368da4",
+    "label": "Create index \"audit_logs_module_occurred_at_idx_8d368da4\" on \"audit_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_logs_module_occurred_at_idx_8d368da4",
+        "table": "audit_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_logs_module_occurred_at_idx_8d368da4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_logs_module_occurred_at_idx_8d368da4\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_logs_module_occurred_at_idx_8d368da4\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_logs_module_occurred_at_idx_8d368da4\"",
+        "sql": "CREATE INDEX \"audit_logs_module_occurred_at_idx_8d368da4\" ON \"public\".\"audit_logs\" (\"module\", \"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_logs_module_occurred_at_idx_8d368da4\" exists on \"audit_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_logs_module_occurred_at_idx_8d368da4\"",
+          "i",
+          "I",
+          "\"public\".\"audit_logs\"",
+          "btree",
+          "[\"module\",\"occurred_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_logs.audit_logs_tenant_id_idx_41c0d441",
+    "label": "Create index \"audit_logs_tenant_id_idx_41c0d441\" on \"audit_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_logs_tenant_id_idx_41c0d441",
+        "table": "audit_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_logs_tenant_id_idx_41c0d441\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_logs_tenant_id_idx_41c0d441\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_logs_tenant_id_idx_41c0d441\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_logs_tenant_id_idx_41c0d441\"",
+        "sql": "CREATE INDEX \"audit_logs_tenant_id_idx_41c0d441\" ON \"public\".\"audit_logs\" (\"tenant_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_logs_tenant_id_idx_41c0d441\" exists on \"audit_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_logs_tenant_id_idx_41c0d441\"",
+          "i",
+          "I",
+          "\"public\".\"audit_logs\"",
+          "btree",
+          "[\"tenant_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_logs.audit_logs_tenant_id_occurred_at_idx_5b6ff133",
+    "label": "Create index \"audit_logs_tenant_id_occurred_at_idx_5b6ff133\" on \"audit_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_logs_tenant_id_occurred_at_idx_5b6ff133",
+        "table": "audit_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_logs_tenant_id_occurred_at_idx_5b6ff133\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_logs_tenant_id_occurred_at_idx_5b6ff133\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_logs_tenant_id_occurred_at_idx_5b6ff133\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_logs_tenant_id_occurred_at_idx_5b6ff133\"",
+        "sql": "CREATE INDEX \"audit_logs_tenant_id_occurred_at_idx_5b6ff133\" ON \"public\".\"audit_logs\" (\"tenant_id\", \"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_logs_tenant_id_occurred_at_idx_5b6ff133\" exists on \"audit_logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_logs_tenant_id_occurred_at_idx_5b6ff133\"",
+          "i",
+          "I",
+          "\"public\".\"audit_logs\"",
+          "btree",
+          "[\"tenant_id\",\"occurred_at\"]"
         ]
       }
     ]
@@ -1129,6 +1321,54 @@
           "\"public\".\"auth_tokens\"",
           "btree",
           "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.idempotency_keys.idempotency_keys_expires_at_idx_35365ada",
+    "label": "Create index \"idempotency_keys_expires_at_idx_35365ada\" on \"idempotency_keys\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "idempotency_keys_expires_at_idx_35365ada",
+        "table": "idempotency_keys"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"idempotency_keys_expires_at_idx_35365ada\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"idempotency_keys_expires_at_idx_35365ada\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"idempotency_keys_expires_at_idx_35365ada\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"idempotency_keys_expires_at_idx_35365ada\"",
+        "sql": "CREATE INDEX \"idempotency_keys_expires_at_idx_35365ada\" ON \"public\".\"idempotency_keys\" (\"expires_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"idempotency_keys_expires_at_idx_35365ada\" exists on \"idempotency_keys\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"idempotency_keys_expires_at_idx_35365ada\"",
+          "i",
+          "I",
+          "\"public\".\"idempotency_keys\"",
+          "btree",
+          "[\"expires_at\"]"
         ]
       }
     ]
@@ -1657,198 +1897,6 @@
           "\"public\".\"payment_entries\"",
           "btree",
           "[\"voided_by\"]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.platform_audit_log.platform_audit_log_actor_id_idx_69a2164d",
-    "label": "Create index \"platform_audit_log_actor_id_idx_69a2164d\" on \"platform_audit_log\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "platform_audit_log_actor_id_idx_69a2164d",
-        "table": "platform_audit_log"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"platform_audit_log_actor_id_idx_69a2164d\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log_actor_id_idx_69a2164d\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"platform_audit_log_actor_id_idx_69a2164d\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"platform_audit_log_actor_id_idx_69a2164d\"",
-        "sql": "CREATE INDEX \"platform_audit_log_actor_id_idx_69a2164d\" ON \"public\".\"platform_audit_log\" (\"actor_id\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"platform_audit_log_actor_id_idx_69a2164d\" exists on \"platform_audit_log\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log_actor_id_idx_69a2164d\"",
-          "i",
-          "I",
-          "\"public\".\"platform_audit_log\"",
-          "btree",
-          "[\"actor_id\"]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.platform_audit_log.platform_audit_log_actor_id_occurred_at_idx_ea4e8e13",
-    "label": "Create index \"platform_audit_log_actor_id_occurred_at_idx_ea4e8e13\" on \"platform_audit_log\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "platform_audit_log_actor_id_occurred_at_idx_ea4e8e13",
-        "table": "platform_audit_log"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"platform_audit_log_actor_id_occurred_at_idx_ea4e8e13\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log_actor_id_occurred_at_idx_ea4e8e13\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"platform_audit_log_actor_id_occurred_at_idx_ea4e8e13\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"platform_audit_log_actor_id_occurred_at_idx_ea4e8e13\"",
-        "sql": "CREATE INDEX \"platform_audit_log_actor_id_occurred_at_idx_ea4e8e13\" ON \"public\".\"platform_audit_log\" (\"actor_id\", \"occurred_at\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"platform_audit_log_actor_id_occurred_at_idx_ea4e8e13\" exists on \"platform_audit_log\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log_actor_id_occurred_at_idx_ea4e8e13\"",
-          "i",
-          "I",
-          "\"public\".\"platform_audit_log\"",
-          "btree",
-          "[\"actor_id\",\"occurred_at\"]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.platform_audit_log.platform_audit_log_tenant_id_idx_41c0d441",
-    "label": "Create index \"platform_audit_log_tenant_id_idx_41c0d441\" on \"platform_audit_log\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "platform_audit_log_tenant_id_idx_41c0d441",
-        "table": "platform_audit_log"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"platform_audit_log_tenant_id_idx_41c0d441\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log_tenant_id_idx_41c0d441\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"platform_audit_log_tenant_id_idx_41c0d441\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"platform_audit_log_tenant_id_idx_41c0d441\"",
-        "sql": "CREATE INDEX \"platform_audit_log_tenant_id_idx_41c0d441\" ON \"public\".\"platform_audit_log\" (\"tenant_id\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"platform_audit_log_tenant_id_idx_41c0d441\" exists on \"platform_audit_log\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log_tenant_id_idx_41c0d441\"",
-          "i",
-          "I",
-          "\"public\".\"platform_audit_log\"",
-          "btree",
-          "[\"tenant_id\"]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.platform_audit_log.platform_audit_log_tenant_id_occurred_at_idx_5b6ff133",
-    "label": "Create index \"platform_audit_log_tenant_id_occurred_at_idx_5b6ff133\" on \"platform_audit_log\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "platform_audit_log_tenant_id_occurred_at_idx_5b6ff133",
-        "table": "platform_audit_log"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"platform_audit_log_tenant_id_occurred_at_idx_5b6ff133\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log_tenant_id_occurred_at_idx_5b6ff133\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"platform_audit_log_tenant_id_occurred_at_idx_5b6ff133\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"platform_audit_log_tenant_id_occurred_at_idx_5b6ff133\"",
-        "sql": "CREATE INDEX \"platform_audit_log_tenant_id_occurred_at_idx_5b6ff133\" ON \"public\".\"platform_audit_log\" (\"tenant_id\", \"occurred_at\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"platform_audit_log_tenant_id_occurred_at_idx_5b6ff133\" exists on \"platform_audit_log\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"platform_audit_log_tenant_id_occurred_at_idx_5b6ff133\"",
-          "i",
-          "I",
-          "\"public\".\"platform_audit_log\"",
-          "btree",
-          "[\"tenant_id\",\"occurred_at\"]"
         ]
       }
     ]
@@ -2430,50 +2478,102 @@
     ]
   },
   {
-    "id": "foreignKey.auth_events.auth_events_actor_id_fkey",
-    "label": "Add foreign key \"auth_events_actor_id_fkey\" on \"auth_events\"",
+    "id": "foreignKey.audit_logs.audit_logs_actor_id_fkey",
+    "label": "Add foreign key \"audit_logs_actor_id_fkey\" on \"audit_logs\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "foreignKey",
-        "name": "auth_events_actor_id_fkey",
-        "table": "auth_events"
+        "name": "audit_logs_actor_id_fkey",
+        "table": "audit_logs"
       }
     },
     "precheck": [
       {
-        "description": "ensure FK \"auth_events_actor_id_fkey\" does not exist",
+        "description": "ensure FK \"audit_logs_actor_id_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
         "params": [
-          "auth_events_actor_id_fkey",
+          "audit_logs_actor_id_fkey",
           "public",
-          "\"public\".\"auth_events\""
+          "\"public\".\"audit_logs\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "FK \"auth_events_actor_id_fkey\" on \"auth_events\""
+          "object": "FK \"audit_logs_actor_id_fkey\" on \"audit_logs\""
         }
       }
     ],
     "execute": [
       {
-        "description": "add FK \"auth_events_actor_id_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"auth_events\"\nADD CONSTRAINT \"auth_events_actor_id_fkey\"\nFOREIGN KEY (\"actor_id\")\nREFERENCES \"public\".\"platform_users\" (\"id\")"
+        "description": "add FK \"audit_logs_actor_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"audit_logs\"\nADD CONSTRAINT \"audit_logs_actor_id_fkey\"\nFOREIGN KEY (\"actor_id\")\nREFERENCES \"public\".\"platform_users\" (\"id\")"
       }
     ],
     "postcheck": [
       {
-        "description": "verify FK \"auth_events_actor_id_fkey\" exists with the planned columns, referenced table and actions",
+        "description": "verify FK \"audit_logs_actor_id_fkey\" exists with the planned columns, referenced table and actions",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
         "params": [
-          "auth_events_actor_id_fkey",
+          "audit_logs_actor_id_fkey",
           "public",
-          "\"public\".\"auth_events\"",
+          "\"public\".\"audit_logs\"",
           "f",
           "[\"actor_id\"]",
           "\"public\".\"platform_users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.audit_logs.audit_logs_tenant_id_fkey",
+    "label": "Add foreign key \"audit_logs_tenant_id_fkey\" on \"audit_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "audit_logs_tenant_id_fkey",
+        "table": "audit_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"audit_logs_tenant_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "audit_logs_tenant_id_fkey",
+          "public",
+          "\"public\".\"audit_logs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"audit_logs_tenant_id_fkey\" on \"audit_logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"audit_logs_tenant_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"audit_logs\"\nADD CONSTRAINT \"audit_logs_tenant_id_fkey\"\nFOREIGN KEY (\"tenant_id\")\nREFERENCES \"public\".\"tenants\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"audit_logs_tenant_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "audit_logs_tenant_id_fkey",
+          "public",
+          "\"public\".\"audit_logs\"",
+          "f",
+          "[\"tenant_id\"]",
+          "\"public\".\"tenants\"",
           "[\"id\"]",
           "a",
           "a"
@@ -2890,110 +2990,6 @@
           "f",
           "[\"voided_by\"]",
           "\"public\".\"platform_users\"",
-          "[\"id\"]",
-          "a",
-          "a"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "foreignKey.platform_audit_log.platform_audit_log_actor_id_fkey",
-    "label": "Add foreign key \"platform_audit_log_actor_id_fkey\" on \"platform_audit_log\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "foreignKey",
-        "name": "platform_audit_log_actor_id_fkey",
-        "table": "platform_audit_log"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure FK \"platform_audit_log_actor_id_fkey\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "platform_audit_log_actor_id_fkey",
-          "public",
-          "\"public\".\"platform_audit_log\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "FK \"platform_audit_log_actor_id_fkey\" on \"platform_audit_log\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "add FK \"platform_audit_log_actor_id_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"platform_audit_log\"\nADD CONSTRAINT \"platform_audit_log_actor_id_fkey\"\nFOREIGN KEY (\"actor_id\")\nREFERENCES \"public\".\"platform_users\" (\"id\")"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify FK \"platform_audit_log_actor_id_fkey\" exists with the planned columns, referenced table and actions",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
-        "params": [
-          "platform_audit_log_actor_id_fkey",
-          "public",
-          "\"public\".\"platform_audit_log\"",
-          "f",
-          "[\"actor_id\"]",
-          "\"public\".\"platform_users\"",
-          "[\"id\"]",
-          "a",
-          "a"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "foreignKey.platform_audit_log.platform_audit_log_tenant_id_fkey",
-    "label": "Add foreign key \"platform_audit_log_tenant_id_fkey\" on \"platform_audit_log\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "foreignKey",
-        "name": "platform_audit_log_tenant_id_fkey",
-        "table": "platform_audit_log"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure FK \"platform_audit_log_tenant_id_fkey\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "platform_audit_log_tenant_id_fkey",
-          "public",
-          "\"public\".\"platform_audit_log\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "FK \"platform_audit_log_tenant_id_fkey\" on \"platform_audit_log\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "add FK \"platform_audit_log_tenant_id_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"platform_audit_log\"\nADD CONSTRAINT \"platform_audit_log_tenant_id_fkey\"\nFOREIGN KEY (\"tenant_id\")\nREFERENCES \"public\".\"tenants\" (\"id\")"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify FK \"platform_audit_log_tenant_id_fkey\" exists with the planned columns, referenced table and actions",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
-        "params": [
-          "platform_audit_log_tenant_id_fkey",
-          "public",
-          "\"public\".\"platform_audit_log\"",
-          "f",
-          "[\"tenant_id\"]",
-          "\"public\".\"tenants\"",
           "[\"id\"]",
           "a",
           "a"

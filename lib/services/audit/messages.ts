@@ -1,0 +1,13 @@
+// Sentence templates for log rows, by action. An action with no template gets a generic sentence
+// (see `describe` in audit.service.ts). Add a line here to word one action your own way.
+//
+// Placeholders: {actor} ("You", the name, or "System"), {entity}, {changes} (the "status from X to
+// Y and ..." part), {action}, and any stored value as {after.email} or {before.status}.
+export const messageTemplates: Record<string, string> = {
+  "auth.sign_in": "{actor} signed in.",
+  "auth.sign_out": "{actor} signed out.",
+  "auth.failed_sign_in": "A sign-in attempt failed for {after.email}.",
+  "auth.locked": "The account was locked after repeated failed sign-ins.",
+  "auth.password_changed": "{actor} changed the password.",
+  "auth.password_reset": "{actor} reset the password.",
+};

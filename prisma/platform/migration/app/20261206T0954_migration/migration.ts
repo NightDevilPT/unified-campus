@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/e9cd85628a9a862b485aceb5b000bbca36a9f8308e24afd1c9102ef739a2238d/contract';
-import endContract from '../../snapshots/e9cd85628a9a862b485aceb5b000bbca36a9f8308e24afd1c9102ef739a2238d/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/ea548f90fe873f0eef6b08b295df925315f9661c2fedcce0a05ed2d77e00755d/contract';
+import endContract from '../../snapshots/ea548f90fe873f0eef6b08b295df925315f9661c2fedcce0a05ed2d77e00755d/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,
@@ -19,27 +19,33 @@ export default class M extends Migration<never, End> {
       this.createSchema({ schema: 'public' }),
       this.createTable({
         schema: 'public',
-        table: 'auth_events',
+        table: 'audit_logs',
         columns: [
-          col('actor_id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
-          col('event', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('action', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('actor_id', 'uuid', { codecRef: { codecId: 'pg/uuid@1' } }),
+          col('after', 'jsonb', { codecRef: { codecId: 'pg/jsonb@1' } }),
+          col('before', 'jsonb', { codecRef: { codecId: 'pg/jsonb@1' } }),
+          col('entity', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('entity_id', 'uuid', { codecRef: { codecId: 'pg/uuid@1' } }),
           col('id', 'BIGSERIAL', { notNull: true, codecRef: { codecId: 'pg/int8number@1' } }),
           col('ip', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('module', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('occurred_at', 'timestamptz(3)', {
             notNull: true,
             codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
           }),
-          col('result', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('result', 'text', {
+            notNull: true,
+            default: lit('success'),
+            codecRef: { codecId: 'pg/text@1' },
+          }),
+          col('tenant_id', 'uuid', { codecRef: { codecId: 'pg/uuid@1' } }),
           col('user_agent', 'text', { codecRef: { codecId: 'pg/text@1' } }),
         ],
         constraints: [
           primaryKey(['id']),
           checkExpression(
-            'auth_events_event_check_f91c2522',
-            sql`"event" IN ('sign_in', 'sign_out', 'failed_sign_in', 'password_changed', 'password_reset', 'locked')`,
-          ),
-          checkExpression(
-            'auth_events_result_check_3790bf2f',
+            'audit_logs_result_check_3790bf2f',
             sql`"result" IN ('success', 'failed')`,
           ),
         ],
@@ -78,6 +84,44 @@ export default class M extends Migration<never, End> {
           col('user_id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
         ],
         constraints: [primaryKey(['id'])],
+      }),
+      this.createTable({
+        schema: 'public',
+        table: 'idempotency_keys',
+        columns: [
+          col('created_at', 'timestamptz(3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('expires_at', 'timestamptz(3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+          col('id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
+          col('key', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('method', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('path', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('request_hash', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('response_body', 'jsonb', { codecRef: { codecId: 'pg/jsonb@1' } }),
+          col('response_status', 'int2', { codecRef: { codecId: 'pg/int2@1' } }),
+          col('scope', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
+          col('status', 'text', {
+            notNull: true,
+            default: lit('processing'),
+            codecRef: { codecId: 'pg/text@1' },
+          }),
+          col('updated_at', 'timestamptz(3)', {
+            notNull: true,
+            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
+          }),
+        ],
+        constraints: [
+          primaryKey(['id']),
+          checkExpression(
+            'idempotency_keys_status_check_96209a7b',
+            sql`"status" IN ('processing', 'completed')`,
+          ),
+        ],
       }),
       this.createTable({
         schema: 'public',
@@ -207,26 +251,6 @@ export default class M extends Migration<never, End> {
             sql`"status" IN ('pending', 'verified', 'void')`,
           ),
         ],
-      }),
-      this.createTable({
-        schema: 'public',
-        table: 'platform_audit_log',
-        columns: [
-          col('action', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
-          col('actor_id', 'uuid', { codecRef: { codecId: 'pg/uuid@1' } }),
-          col('after', 'jsonb', { codecRef: { codecId: 'pg/jsonb@1' } }),
-          col('before', 'jsonb', { codecRef: { codecId: 'pg/jsonb@1' } }),
-          col('entity', 'text', { codecRef: { codecId: 'pg/text@1' } }),
-          col('entity_id', 'uuid', { codecRef: { codecId: 'pg/uuid@1' } }),
-          col('id', 'BIGSERIAL', { notNull: true, codecRef: { codecId: 'pg/int8number@1' } }),
-          col('ip', 'text', { codecRef: { codecId: 'pg/text@1' } }),
-          col('occurred_at', 'timestamptz(3)', {
-            notNull: true,
-            codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
-          }),
-          col('tenant_id', 'uuid', { codecRef: { codecId: 'pg/uuid@1' } }),
-        ],
-        constraints: [primaryKey(['id'])],
       }),
       this.createTable({
         schema: 'public',
@@ -517,6 +541,12 @@ export default class M extends Migration<never, End> {
       }),
       this.addUnique({
         schema: 'public',
+        table: 'idempotency_keys',
+        constraint: 'idempotency_keys_scope_key_key',
+        columns: ['scope', 'key'],
+      }),
+      this.addUnique({
+        schema: 'public',
         table: 'payment_entries',
         constraint: 'payment_entries_provider_provider_ref_key',
         columns: ['provider', 'provider_ref'],
@@ -541,15 +571,33 @@ export default class M extends Migration<never, End> {
       }),
       this.createIndex({
         schema: 'public',
-        table: 'auth_events',
-        index: 'auth_events_actor_id_idx_69a2164d',
+        table: 'audit_logs',
+        index: 'audit_logs_actor_id_idx_69a2164d',
         columns: ['actor_id'],
       }),
       this.createIndex({
         schema: 'public',
-        table: 'auth_events',
-        index: 'auth_events_actor_id_occurred_at_idx_ea4e8e13',
+        table: 'audit_logs',
+        index: 'audit_logs_actor_id_occurred_at_idx_ea4e8e13',
         columns: ['actor_id', 'occurred_at'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'audit_logs',
+        index: 'audit_logs_module_occurred_at_idx_8d368da4',
+        columns: ['module', 'occurred_at'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'audit_logs',
+        index: 'audit_logs_tenant_id_idx_41c0d441',
+        columns: ['tenant_id'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'audit_logs',
+        index: 'audit_logs_tenant_id_occurred_at_idx_5b6ff133',
+        columns: ['tenant_id', 'occurred_at'],
       }),
       this.createIndex({
         schema: 'public',
@@ -562,6 +610,12 @@ export default class M extends Migration<never, End> {
         table: 'auth_tokens',
         index: 'auth_tokens_user_id_idx_6c952402',
         columns: ['user_id'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'idempotency_keys',
+        index: 'idempotency_keys_expires_at_idx_35365ada',
+        columns: ['expires_at'],
       }),
       this.createIndex({
         schema: 'public',
@@ -629,30 +683,6 @@ export default class M extends Migration<never, End> {
         table: 'payment_entries',
         index: 'payment_entries_voided_by_idx_f220418c',
         columns: ['voided_by'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'platform_audit_log',
-        index: 'platform_audit_log_actor_id_idx_69a2164d',
-        columns: ['actor_id'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'platform_audit_log',
-        index: 'platform_audit_log_actor_id_occurred_at_idx_ea4e8e13',
-        columns: ['actor_id', 'occurred_at'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'platform_audit_log',
-        index: 'platform_audit_log_tenant_id_idx_41c0d441',
-        columns: ['tenant_id'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'platform_audit_log',
-        index: 'platform_audit_log_tenant_id_occurred_at_idx_5b6ff133',
-        columns: ['tenant_id', 'occurred_at'],
       }),
       this.createIndex({
         schema: 'public',
@@ -728,11 +758,20 @@ export default class M extends Migration<never, End> {
       }),
       this.addForeignKey({
         schema: 'public',
-        table: 'auth_events',
+        table: 'audit_logs',
         foreignKey: {
-          name: 'auth_events_actor_id_fkey',
+          name: 'audit_logs_actor_id_fkey',
           columns: ['actor_id'],
           references: { schema: 'public', table: 'platform_users', columns: ['id'] },
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'audit_logs',
+        foreignKey: {
+          name: 'audit_logs_tenant_id_fkey',
+          columns: ['tenant_id'],
+          references: { schema: 'public', table: 'tenants', columns: ['id'] },
         },
       }),
       this.addForeignKey({
@@ -805,24 +844,6 @@ export default class M extends Migration<never, End> {
           name: 'payment_entries_voided_by_fkey',
           columns: ['voided_by'],
           references: { schema: 'public', table: 'platform_users', columns: ['id'] },
-        },
-      }),
-      this.addForeignKey({
-        schema: 'public',
-        table: 'platform_audit_log',
-        foreignKey: {
-          name: 'platform_audit_log_actor_id_fkey',
-          columns: ['actor_id'],
-          references: { schema: 'public', table: 'platform_users', columns: ['id'] },
-        },
-      }),
-      this.addForeignKey({
-        schema: 'public',
-        table: 'platform_audit_log',
-        foreignKey: {
-          name: 'platform_audit_log_tenant_id_fkey',
-          columns: ['tenant_id'],
-          references: { schema: 'public', table: 'tenants', columns: ['id'] },
         },
       }),
       this.addForeignKey({

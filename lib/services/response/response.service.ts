@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { logger } from "@/lib/services/logger/logger.service";
 import { securityConfig } from "@/middlewares/security-headers/config";
 import { REQUEST_START_HEADER } from "@/middlewares/request-timing/middleware";
 import type {
@@ -14,6 +15,8 @@ import type {
   ResponseOptions,
   SuccessCode,
 } from "./types";
+
+const log = logger.child("response");
 
 // Single source of truth: each code has its HTTP status and default message.
 // The code and status types in types.ts are derived from these tables.
@@ -70,6 +73,23 @@ export class ResponseService {
       pagination: null,
     };
     return this.send(body, options);
+  }
+
+  // For a `catch` block: logs the real error on the server (with the request id) and answers
+  // with the standard 500. The client never sees the error. `scope` names where it happened.
+  //   try { ... } catch (err) { return response.unexpected(err, "tenants.create"); }
+  async unexpected(err: unknown, scope: string) {
+    log.error(`unexpected error in ${scope}`, {
+      requestId: await this.readRequestId(),
+      error: err instanceof Error ? err.message : err,
+      stack: err instanceof Error ? err.stack : undefined,
+    });
+    return this.error("INTERNAL_ERROR");
+  }
+
+  // Sends a response saved earlier by the idempotency service. Timing is fresh; the body is the original.
+  async replay(body: ApiSuccess<unknown> | ApiFailure) {
+    return this.send(body, { headers: { "Idempotent-Replayed": "true" } });
   }
 
   private async success<T>(code: SuccessCode, data: T | T[], pagination: Pagination | null, options?: ResponseOptions) {

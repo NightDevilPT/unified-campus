@@ -77,21 +77,13 @@ enum payment_status {
   void     = "void"
 }
 
-enum auth_event_type {
-  @@type("pg/text@1")
-  sign_in          = "sign_in"
-  sign_out         = "sign_out"
-  failed_sign_in   = "failed_sign_in"
-  password_changed = "password_changed"
-  password_reset   = "password_reset"
-  locked           = "locked"
-}
-
-enum auth_result {
+// log result of one audit_logs row
+enum log_result {
   @@type("pg/text@1")
   success = "success"
   failed  = "failed"
 }
+
 
 // processing = the first request is still running; completed = its answer is saved for replays
 enum idempotency_status {
