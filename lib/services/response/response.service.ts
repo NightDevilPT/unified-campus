@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { securityConfig } from "@/middlewares/security-headers/config";
 import { REQUEST_START_HEADER } from "@/middlewares/request-timing/middleware";
 import type {
   ApiFailure,
@@ -26,6 +27,8 @@ export const ERRORS = {
   UNAUTHORIZED: { status: 401, message: "You need to sign in to continue." },
   FORBIDDEN: { status: 403, message: "You do not have permission to perform this action." },
   NOT_FOUND: { status: 404, message: "The requested resource was not found." },
+  PAYLOAD_TOO_LARGE: { status: 413, message: "The request is too large." },
+  UNSUPPORTED_MEDIA_TYPE: { status: 415, message: "Send the request as JSON (Content-Type: application/json)." },
   CONFLICT: { status: 409, message: "This resource already exists or conflicts with existing data." },
   VALIDATION_ERROR: { status: 422, message: "Some fields are invalid. Please correct them and try again." },
   TOO_MANY_REQUESTS: { status: 429, message: "Too many requests. Please wait a moment and try again." },
@@ -118,7 +121,21 @@ export class ResponseService {
     const start = startedAt ?? (await this.readStart());
     if (!start) return undefined;
     const end = Date.now();
-    return { startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(), durationMs: end - start };
+    const requestId = await this.readRequestId();
+    return {
+      startTime: new Date(start).toISOString(),
+      endTime: new Date(end).toISOString(),
+      durationMs: end - start,
+      ...(requestId && { requestId }),
+    };
+  }
+
+  private async readRequestId(): Promise<string | undefined> {
+    try {
+      return (await headers()).get(securityConfig.requestIdHeader) ?? undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   // Start time set by the proxy. Not available outside a request (e.g. in scripts).

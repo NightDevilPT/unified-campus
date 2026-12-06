@@ -4,7 +4,6 @@ import { emailConfig } from "./email.config";
 import { redisConfig } from "./redis.config";
 import { jwtConfig } from "./jwt.config";
 import { loggerConfig } from "./logger.config";
-import { rateLimitConfig } from "./rate-limit.config";
 
 // The one config for the whole project: `import { config } from "@/config"`.
 // Server-only. It reads env vars, so never import it in a client component.
@@ -12,7 +11,6 @@ export const config = {
   redis: redisConfig,
   logger: loggerConfig,
   jwt: jwtConfig,
-  rateLimit: rateLimitConfig,
   email: emailConfig,
   database: databaseConfig,
   secrets: secretsConfig,

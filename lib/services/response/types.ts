@@ -28,6 +28,7 @@ export type ApiMeta = {
   startTime: string; // ISO time the request started (set by the proxy)
   endTime: string; // ISO time the response was built
   durationMs: number; // endTime - startTime, in milliseconds
+  requestId?: string; // id of this request (set by the proxy); quote it when reporting a problem
 };
 
 export type ApiSuccess<T> = {

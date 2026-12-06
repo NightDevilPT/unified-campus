@@ -92,3 +92,10 @@ enum auth_result {
   success = "success"
   failed  = "failed"
 }
+
+// processing = the first request is still running; completed = its answer is saved for replays
+enum idempotency_status {
+  @@type("pg/text@1")
+  processing = "processing"
+  completed  = "completed"
+}

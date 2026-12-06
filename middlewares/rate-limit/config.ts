@@ -1,0 +1,10 @@
+import type { RateLimitConfig } from "./types";
+
+// Limits for every API request, used only by ./middleware.ts. Counted per client IP.
+export const rateLimitConfig: RateLimitConfig = {
+  global: { limit: 300, windowSec: 60 }, // one client, all APIs together
+  default: { limit: 100, windowSec: 60 }, // any API with no rule below
+  // Per-API limit; matches the path and everything under it, the longest match wins.
+  // Example: { path: "/api/platform/auth", limit: 10, windowSec: 60 }
+  rules: [{ path: "/api/health", limit: 60, windowSec: 60 }],
+};

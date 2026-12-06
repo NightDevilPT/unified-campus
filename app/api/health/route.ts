@@ -1,7 +1,4 @@
 import { connection } from "next/server";
-import { config } from "@/config";
-import { emailService } from "@/lib/services/email/email.service";
-import { welcomeTemplate } from "@/lib/services/email/templates/welcome.template";
 import { logger } from "@/lib/services/logger/logger.service";
 import { redisService } from "@/lib/services/redis/redis.service";
 import { response } from "@/lib/services/response/response.service";
@@ -18,7 +15,7 @@ export const GET = async () => {
       log.warn("redis check failed", err instanceof Error ? err.message : err);
       return "down";
     },
-    );
+  );
 
   return response.ok({
     status: redis === "up" ? "ok" : "degraded",

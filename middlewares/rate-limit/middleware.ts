@@ -1,10 +1,10 @@
 import type { NextRequest } from "next/server";
 import { response } from "@/lib/services/response/response.service";
-import { config } from "@/config";
+import { rateLimitConfig } from "./config";
 import { rateLimitService } from "@/lib/services/rate-limit/rate-limit.service";
 import type { RateLimitOutcome } from "./types";
 
-const { global: GLOBAL, default: DEFAULT, rules: RULES } = config.rateLimit;
+const { global: GLOBAL, default: DEFAULT, rules: RULES } = rateLimitConfig;
 
 // Longest matching path wins.
 const findRule = (pathname: string) =>

@@ -25,6 +25,10 @@ Follow these rules in every change.
 | Helper functions | `utils/` |
 | Config (env values and settings) | `config/` |
 | Middlewares (run by `proxy.ts`) | `middlewares/<name>/` |
+| Platform database schema | `prisma/platform/schema/` (one file per table + `enum.prisma`) |
+| Platform migrations, generated contract | `prisma/platform/migration/`, `prisma/platform/generated/` (generated, git-ignored) |
+| Platform seed | `prisma/platform/seed/` |
+| Prisma configs | `prisma.platform.config.ts`, `prisma.tenant.config.ts` (project root) |
 
 ## UI
 6. **Reuse shadcn/ui.** Use the components in `components/ui/` before writing custom UI. Add new ones with the shadcn CLI. Do not edit generated shadcn files.
@@ -48,6 +52,7 @@ Follow these rules in every change.
     ├── types.ts        types for this feature
     └── validation.ts   input validation for this feature
     ```
+    A file with only one or two small types may keep them inside itself (for example the seed).
 15. **Reusable logic** (used by more than one feature, such as mail or logger) is a service:
     ```
     lib/services/<service>/
@@ -69,13 +74,21 @@ Follow these rules in every change.
     ├── middleware.ts   the middleware
     └── types.ts        its types (when there are 2 or more)
     ```
-    Its settings live in `config/`, which may `import type` from the middleware's `types.ts`. `proxy.ts` only imports and runs middlewares (it covers `/api/*`). Logic that other features also use goes in `lib/services/`, not inside a middleware.
-22. **One config for the project.** Each area has its own file in `config/` (for example `config/rate-limit.config.ts`). `config/index.ts` combines them into one `config` object, used everywhere with `import { config } from "@/config"`. Environment variables are read only in `config/`. Never read `process.env` or hard-code settings anywhere else. Config is server-only.
+    Settings used by one middleware only live in its own folder (`config.ts`). Settings shared with other code live in `config/`. The security middleware only checks that a request is well formed and safe; each API validates its own fields in its `lib/<feature>/validation.ts`. `proxy.ts` only imports and runs middlewares (it covers `/api/*`). Logic that other features also use goes in `lib/services/`, not inside a middleware.
+22. **One config for the project.** Each area has its own file in `config/` (for example `config/redis.config.ts`). `config/index.ts` combines them into one `config` object, used everywhere with `import { config } from "@/config"`. Environment variables are read only in `config/`. Never read `process.env` or hard-code settings anywhere else. Config is server-only. Only exceptions: `prisma.*.config.ts` (Prisma loads them itself) and the seed (`prisma/platform/seed/`), which read their own env values.
 
 ## Security
 23. **Server-only stays on the server.** Database access, tenant DB URLs, encryption keys, JWT secrets and other secrets live in `lib/` or `config/` and are never sent to the browser or returned in an API response.
 24. **Validate every input** in the feature's `validation.ts` before using it. Never trust request data.
 25. **Never log or return secrets or internal errors.** Log details on the server with the logger. A 500 response never shows details to the client.
+
+## Database (Prisma 8)
+26. **Get a database only through `dbService`** (`dbService.platform()`; an institution's database URL from `dbService.tenantUrl(tenantId)`). Never create a Prisma client elsewhere. Query with the ORM: `db.orm.public.<Model>` (`create`, `where(...).first()`, `update`, `deleteAll`...). A write needs a `where` on every path.
+27. **Schema: one file per table** in `prisma/<db>/schema/`, enums in `enum.prisma`. Every file starts with `// use prisma-8`. Columns are camelCase with `@map("snake_case")`, ids are `@onCreate(uuid(7))`, every table has `createdAt` and `updatedAt`. Table design follows `docs/Unified-Campus Database Design.pdf`.
+28. **Never run `prisma contract emit`, migrations or `db update` yourself.** The user runs generate and migrate by hand. After a schema change, say which command to run. The VS Code Prisma extension shows false errors on Prisma 8 files; check them with a temporary emit into a scratch folder, never into the project.
+29. **Never reset or drop a database** to fix a migration or signature problem. Use `db migrate` (or `db update` on a dev database, only when the user asks). Local wipe is the user's call: `npm run platform:seed:reset` (blocked in production) or `docker compose down -v`.
+30. **Secrets in the database are stored encrypted** with `encryptSecret` / `decryptSecret` (`utils/secret.ts`, keys from `config.secrets`). Passwords use `hashPassword` (`utils/password.ts`). Never store, log or return the plain value.
+31. **Seeds are safe to run many times** (check before writing). Add a step as `prisma/platform/seed/<name>.seed.ts` exporting a `Seed`, then list it in `seed/index.ts`. Run: `npm run platform:seed` (needs `tsx`); `npm run platform:seed:reset` wipes all rows first (dev only). Seed values come from `.env` (`SUPER_ADMIN`, `SUPER_ADMIN_PASSWORD`, optional `SEED_ADMIN_NAME`).
 
 ## Existing building blocks (use these, do not rebuild)
 | Need | Use | File |
@@ -83,8 +96,12 @@ Follow these rules in every change.
 | Logging | `logger.info/warn/error/...`, `logger.child("scope")`. Never `console.log`. | `lib/services/logger/logger.service.ts` |
 | API responses | `response.ok / created / list / error` | `lib/services/response/response.service.ts` |
 | Redis cache | `redisService.get / set / del / incr / getOrSet / ping`. Every key gets an expiry. | `lib/services/redis/redis.service.ts` |
-| Rate limiting | `rateLimitService.check`, used by the rate-limit middleware. Rules are in `config/rate-limit.config.ts`. | `lib/services/rate-limit/rate-limit.service.ts` |
+| Rate limiting | `rateLimitService.check`, used by the rate-limit middleware. Rules are in `middlewares/rate-limit/config.ts`. | `lib/services/rate-limit/rate-limit.service.ts` |
 | Request timing | adds `meta` (start, end, duration in ms) to responses. | `middlewares/request-timing/middleware.ts` |
 | JWT tokens | `jwtService.generate(payload, "access" \| "refresh")`, `jwtService.verify(token, type)` (uses `jsonwebtoken`) | `lib/services/jwt/jwt.service.ts` |
 | Sending email | `emailService.send({ to, ...template })` (Gmail via nodemailer). Each mail is a template in `lib/services/email/templates/<name>.template.ts` with its own typed params, built on `layout.ts` (app colours). Escape every value with `escapeHtml` (`utils/html.ts`). | `lib/services/email/email.service.ts` |
 | Number spread | `withJitter(value)` | `utils/jitter.ts` |
+| Databases | `dbService.platform()` (platform client), `await dbService.tenantUrl(tenantId)` (decrypted institution URL, server-only). Tenant client comes when the tenant schema exists. | `lib/services/db/db.service.ts` |
+| Encrypt secrets | `encryptSecret(plain, key)`, `decryptSecret(stored, key)` (AES-256-GCM). Keys: `config.secrets`. | `utils/secret.ts` |
+| Password hash | `hashPassword(password)` (scrypt, stored as `scrypt$N$salt$hash`; the login check must match this format) | `utils/password.ts` |
+| Platform seed | `npm run platform:seed`, `npm run platform:seed:reset` | `prisma/platform/seed/index.ts` |
