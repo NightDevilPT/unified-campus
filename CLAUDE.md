@@ -86,4 +86,5 @@ Follow these rules in every change.
 | Rate limiting | `rateLimitService.check`, used by the rate-limit middleware. Rules are in `config/rate-limit.config.ts`. | `lib/services/rate-limit/rate-limit.service.ts` |
 | Request timing | adds `meta` (start, end, duration in ms) to responses. | `middlewares/request-timing/middleware.ts` |
 | JWT tokens | `jwtService.generate(payload, "access" \| "refresh")`, `jwtService.verify(token, type)` (uses `jsonwebtoken`) | `lib/services/jwt/jwt.service.ts` |
+| Sending email | `emailService.send({ to, ...template })` (Gmail via nodemailer). Each mail is a template in `lib/services/email/templates/<name>.template.ts` with its own typed params, built on `layout.ts` (app colours). Escape every value with `escapeHtml` (`utils/html.ts`). | `lib/services/email/email.service.ts` |
 | Number spread | `withJitter(value)` | `utils/jitter.ts` |

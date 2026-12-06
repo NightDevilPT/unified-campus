@@ -45,4 +45,5 @@ yarn-error.log*
 next-env.d.ts
 .claude
 .cursor
-.agent
+.agents
+.devin

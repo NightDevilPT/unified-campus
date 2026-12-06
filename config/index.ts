@@ -1,3 +1,4 @@
+import { emailConfig } from "./email.config";
 import { redisConfig } from "./redis.config";
 import { jwtConfig } from "./jwt.config";
 import { loggerConfig } from "./logger.config";
@@ -10,4 +11,5 @@ export const config = {
   logger: loggerConfig,
   jwt: jwtConfig,
   rateLimit: rateLimitConfig,
+  email: emailConfig,
 };
