@@ -128,3 +128,9 @@
     @apply font-sans;
   }
 }
+
+/* Smooth scrolling for the page and for every ScrollArea (anchor links, scroll to top). */
+html,
+[data-slot="scroll-area-viewport"] {
+  scroll-behavior: smooth;
+}

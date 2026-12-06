@@ -18,6 +18,7 @@ Follow these rules in every change.
 | Tenant APIs | `app/api/tenant/` |
 | Platform APIs | `app/api/platform/` |
 | shadcn components | `components/ui/` |
+| Page UI (one folder per page) | `components/pages/<page>/index.tsx`, its own parts in `components/pages/<page>/_components/` |
 | Shared components | `components/shared/` |
 | State (contexts) | `components/context/` |
 | Feature logic | `lib/<feature>/` |
@@ -34,6 +35,7 @@ Follow these rules in every change.
 6. **Reuse shadcn/ui.** Use the components in `components/ui/` before writing custom UI. Add new ones with the shadcn CLI. Do not edit generated shadcn files.
 7. **Shared UI goes in `components/shared/`.** Anything used in more than one place (for example a reusable form) is built once there and imported everywhere. Never copy it.
 8. **Pages and components are arrow functions** with the default export at the bottom: `const Page = () => {...}; export default Page;`.
+    **Page pattern.** `app/<route>/page.tsx` only imports the page from `components/pages/<page>` and returns it. `app/<route>/layout.tsx` holds that route's `metadata` and, when the page needs it, wraps the children in a context provider. The page itself is `components/pages/<page>/index.tsx`; components used only by this page live in `components/pages/<page>/_components/`. A component that a second page needs moves to `components/shared/` (rule 7).
 
 ## State
 9. **State lives in `components/context/`.** Contexts manage each module's actions and tasks (user auth, modules, tenant, etc.). Shared state always goes through a context.

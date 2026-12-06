@@ -3,20 +3,19 @@ import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { Nunito_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/context/theme-provider";
-import { Button } from "@/components/ui/button";
-import { ModeToggle } from "@/components/shared/theme-toggle";
 
 const nunitoSans = Nunito_Sans({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: "Unified-Campus",
-  description: "",
+  description: "Run your whole campus from one place: admissions, attendance, exams, fees and notices.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={cn("h-full", "antialiased", nunitoSans.variable)}
       suppressHydrationWarning
     >
@@ -32,4 +31,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </body>
     </html>
   );
-}
+};
+
+export default RootLayout;
