@@ -5,9 +5,9 @@ export const platformAuthConfig = {
   // Exact paths inside the protected ones that stay open without a session. These handlers check
   // the cookie themselves, or are the way in (login, code, forgot and reset password).
   publicPaths: [
-    "/platform/login",
-    "/platform/forgot-password",
-    "/platform/reset-password",
+    "/platform/auth/login",
+    "/platform/auth/forgot-password",
+    "/platform/auth/reset-password",
     "/api/platform/auth/login",
     "/api/platform/auth/otp/request",
     "/api/platform/auth/otp/verify",

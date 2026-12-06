@@ -389,7 +389,7 @@ export const authenticate = async (
   const state = await checkSession(token);
   if (state.status === "invalid") return { ok: false, error: { code: "UNAUTHORIZED" } };
   if (state.status === "expired") {
-    return { ok: false, error: { code: "UNAUTHORIZED", message: "Your session has expired. Please refresh it." } };
+    return { ok: false, error: { code: "SESSION_EXPIRED" } };
   }
   if (state.user.mustChangePassword && !allowMustChange) {
     return { ok: false, error: { code: "FORBIDDEN", message: "Change your password before continuing." } };

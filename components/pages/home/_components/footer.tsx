@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
-import Brand from "./brand";
+import Logo from "@/components/shared/logo";
 
 const COLUMNS = [
   { title: "Product", links: [{ label: "Features", href: "#features" }, { label: "How it works", href: "#how" }] },
@@ -26,7 +26,7 @@ const Footer = () => (
     <div className="mx-auto max-w-6xl">
       <div className="grid gap-10 pb-9 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
         <div className="flex flex-col gap-3 sm:col-span-2 lg:col-span-1">
-          <Brand />
+          <Logo />
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
             One platform for schools, colleges, tuition and coaching centres. Each institution keeps its own data.
           </p>

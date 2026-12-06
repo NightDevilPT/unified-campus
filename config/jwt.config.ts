@@ -19,8 +19,8 @@ export const jwtConfig = {
     otpMaxAttempts: 5, // wrong codes before the code is thrown away
     resendSeconds: 60, // one code or reset mail per user per this time
     resetMinutes: 30, // how long a password reset link works
-    loginPath: "/platform/login",
+    loginPath: "/platform/auth/login",
     homePath: "/platform",
-    resetPasswordPath: "/platform/reset-password",
+    resetPasswordPath: "/platform/auth/reset-password",
   },
 };

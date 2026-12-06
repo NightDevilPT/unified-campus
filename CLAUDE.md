@@ -21,6 +21,7 @@ Follow these rules in every change.
 | Page UI (one folder per page) | `components/pages/<page>/index.tsx`, its own parts in `components/pages/<page>/_components/` |
 | Shared components | `components/shared/` |
 | State (contexts) | `components/context/` |
+| Hooks | `hooks/` |
 | Feature logic | `lib/<feature>/` |
 | Reusable services | `lib/services/<service>/` |
 | Helper functions | `utils/` |
@@ -43,7 +44,7 @@ Follow these rules in every change.
 ## Pages and API
 10. **Pages and routes stay thin.** A page only composes components and calls logic. An API route only reads the request, calls the logic and builds the response (cookies included). No business logic, types or validation inside `app/`. Exception: a tiny endpoint that nothing else reuses (such as `/api/health`) may keep its code in `route.ts`.
 11. **All API code lives in `app/api/`** (split by portal as in the map). The route imports its logic from `lib/<feature>/index.ts`, and its types and validation from the same folder.
-12. **Every API answers in one format** (see rule 20): `{ success, statusCode, message, data, error, pagination, meta? }`. Share types with the frontend using `import type` from `lib/services/response/types.ts`.
+12. **Every API answers in one format** (see rule 20): `{ success, statusCode, message, data, error, pagination, meta? }`. Share types with the frontend using `import type` from `lib/services/response/types.ts`. The browser calls our APIs only through the api client (`api.get/post/...` from `lib/services/api/api.service.ts`), never with a bare `fetch`.
 13. **A GET route that must run on every request** (health, live data) starts with `await connection()`, so Next.js does not freeze it at build time.
 
 ## Logic (`lib/`)
@@ -110,6 +111,10 @@ Follow these rules in every change.
 | Page and API security headers | `applySecurityHeaders`, `pagePolicy` (per-request CSP nonce for pages; directives in `middlewares/security-headers/config.ts`). Client address: `clientIp` believes proxy headers only when `TRUST_PROXY=true` (`config.network`). Mail links use `APP_URL` (`config.email.appUrl`). | `middlewares/security-headers/middleware.ts` |
 | Request timing | adds `meta` (start, end, duration in ms) to responses. | `middlewares/request-timing/middleware.ts` |
 | JWT tokens | `jwtService.generate(payload, "access" \| "refresh")`, `jwtService.verify(token, type)` (uses `jsonwebtoken`) | `lib/services/jwt/jwt.service.ts` |
+| Calling APIs from the browser | `api.get / post / put / patch / delete<T>(path, body?, { params, idempotent, signal, timeoutMs })` in contexts, components and pages. Always returns the standard response and never throws (network error and timeout come back as a failure). When a call answers `SESSION_EXPIRED` it renews the session once and repeats the call; if the renewal fails it calls `onUnauthorized` (set `api.configure({ refreshPath, onUnauthorized })` in the auth context). `api.list<T>()` is for paginated lists. Only paths starting with `/` are allowed. `idempotent: true` adds an Idempotency-Key. Browser only. | `lib/services/api/api.service.ts` |
+| State of API calls in the UI | `useApi(fn)`: one call, gives `run`, `status` (idle, pending, success, failed), `data`, `error` (with field `details`), `message`, `isPending`... `useApiResource({ filters, list, actions })`: a list with `items`, `pagination`, `isLoading`, `isEmpty`, `filters`, `setFilters`, `setPage`, `resetFilters`, `refresh`, and one state per named action (`actions.create.run(body)`, `actions.create.isPending`...). The list reloads after an action succeeds. Newest call wins; open calls are aborted on unmount. Built on `api`. | `hooks/use-api.ts` |
+| Super Admin auth state in the browser | `usePlatformAuth()` from the provider mounted in `app/platform/layout.tsx`: `user`, `status` (loading, authenticated, unauthenticated), `isAuthenticated`, `mustChangePassword`, `refreshUser()`, and `actions.signIn / signInWithCode / requestCode / forgotPassword / resetPassword / signOut`, each a `useApi` state (`run`, `isPending`, `error?.details`, `message`). Sets up `api.configure` (renewal and redirect to login). | `components/context/platform-auth-context.tsx` |
+| Shared UI pieces | `Logo` (mark + name, `name`/`href` props), `FormPanel` (heading, form and footer note in one narrow column), `FormField` (label + any control + the server's field error; the control is a function child so Input, Select, Combobox all fit) | `components/shared/logo.tsx`, `form-panel.tsx`, `form-field.tsx` |
 | Sending email | `emailService.send({ to, ...template })` (Gmail via nodemailer). Each mail is a template in `lib/services/email/templates/<name>.template.ts` with its own typed params, built on `layout.ts` (app colours). Escape every value with `escapeHtml` (`utils/text.ts`). | `lib/services/email/email.service.ts` |
 | Number spread | `withJitter(value)` | `utils/jitter.ts` |
 | Databases | `dbService.platform()` (platform client), `await dbService.tenantUrl(tenantId)` (decrypted institution URL, server-only). Tenant client comes when the tenant schema exists. | `lib/services/db/db.service.ts` |

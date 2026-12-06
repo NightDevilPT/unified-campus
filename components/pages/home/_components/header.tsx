@@ -3,7 +3,7 @@ import { Mail } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { ModeToggle } from "@/components/shared/theme-toggle";
 import { cn } from "@/lib/utils";
-import Brand from "./brand";
+import Logo from "@/components/shared/logo";
 
 const NAV = [
   { label: "Home", href: "/" },
@@ -15,7 +15,7 @@ const NAV = [
 const Header = () => (
   <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
     <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-8 px-6">
-      <Brand className="text-lg" />
+      <Logo className="text-lg" />
       <nav aria-label="Main" className="hidden flex-1 gap-6 text-sm font-semibold text-muted-foreground md:flex">
         {NAV.map((item) => (
           <Link key={item.label} href={item.href} className="hover:text-foreground">

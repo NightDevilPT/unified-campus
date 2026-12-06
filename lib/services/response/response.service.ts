@@ -28,6 +28,7 @@ export const SUCCESS = {
 export const ERRORS = {
   BAD_REQUEST: { status: 400, message: "The request is invalid. Please check your input and try again." },
   UNAUTHORIZED: { status: 401, message: "You need to sign in to continue." },
+  SESSION_EXPIRED: { status: 401, message: "Your session has expired. Please refresh it." }, // the browser renews the session and repeats the call
   FORBIDDEN: { status: 403, message: "You do not have permission to perform this action." },
   NOT_FOUND: { status: 404, message: "The requested resource was not found." },
   PAYLOAD_TOO_LARGE: { status: 413, message: "The request is too large." },

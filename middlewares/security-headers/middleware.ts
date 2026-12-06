@@ -57,12 +57,15 @@ export const newRequestId = () => crypto.randomUUID();
 // forwarded request (requestHeaders) and the response.
 export const pagePolicy = (incoming: Headers) => {
   const nonce = btoa(crypto.randomUUID());
-  const scripts =
-    process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""; // React dev tools need eval
-  const policy = csp.page
-    .join("; ")
-    .replaceAll("{nonce}", nonce)
-    .replace("'strict-dynamic'", `'strict-dynamic'${scripts}`);
+  const dev = process.env.NODE_ENV === "development";
+  let policy = csp.page.join("; ").replaceAll("{nonce}", nonce);
+  if (dev) {
+    // The Next.js and React dev tools need eval and add <style> tags with no nonce. A nonce
+    // cancels 'unsafe-inline' in the same directive, so the dev style rule has none. Not used in production.
+    policy = policy
+      .replace("'strict-dynamic'", "'strict-dynamic' 'unsafe-eval'")
+      .replace(`style-src 'self' 'nonce-${nonce}'`, "style-src 'self' 'unsafe-inline'");
+  }
   const requestHeaders = new Headers(incoming);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", policy);
