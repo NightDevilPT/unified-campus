@@ -1,0 +1,17 @@
+// use prisma-8
+// 3.4 tenant_usage_snapshots: one row = one measurement of one institution at one moment.
+// Numbers only, never records. Written by a daily job and the "Measure now" buttons.
+
+model TenantUsageSnapshot {
+  id              BigInt(as: number) @id @default(autoincrement())
+  tenantId        Uuid               @map("tenant_id")
+  tenant          Tenant             @relation(fields: [tenantId], references: [id])
+  measuredAt      DateTime           @map("measured_at")
+  dbBytes         BigInt(as: number) @map("db_bytes")
+  filesBytes      BigInt(as: number) @map("files_bytes")
+  studentsCount   Int                @map("students_count")
+  staffUsersCount Int                @map("staff_users_count")
+
+  @@index([tenantId, measuredAt])
+  @@map("tenant_usage_snapshots")
+}

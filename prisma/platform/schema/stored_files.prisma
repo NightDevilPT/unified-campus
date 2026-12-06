@@ -1,0 +1,21 @@
+// use prisma-8
+// 3.18 stored_files: one record per file the platform keeps (institution logo, payment proof).
+// The file itself lives in object storage; this row holds its key, name, type and size.
+
+model StoredFile {
+  id           Uuid               @id @onCreate(uuid(7))
+  tenantId     Uuid?              @map("tenant_id")
+  tenant       Tenant?            @relation(fields: [tenantId], references: [id])
+  purpose      String // for example: logo, payment_proof
+  storageKey   String             @map("storage_key")
+  fileName     String             @map("file_name")
+  mimeType     String             @map("mime_type")
+  sizeBytes    BigInt(as: number) @map("size_bytes")
+  uploadedById Uuid               @map("uploaded_by")
+  uploadedBy   PlatformUser       @relation(fields: [uploadedById], references: [id])
+  createdAt    temporal.CreatedAt @map("created_at")
+  updatedAt    temporal.UpdatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("stored_files")
+}

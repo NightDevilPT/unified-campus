@@ -1,0 +1,26 @@
+// use prisma-8
+// auth_tokens: one row per sign-in (session) of a platform user. Holds BOTH tokens, but only
+// as SHA-256 hashes (a database leak must not leak live tokens). The response cookie carries
+// the access token only; the refresh token is never sent to the browser, the server uses
+// this row to renew the access token. Sign-out or a password change sets revoked_at.
+// The app deletes rows past refresh_expires_at.
+
+model AuthToken {
+  id               Uuid               @id @onCreate(uuid(7))
+  userId           Uuid               @map("user_id")
+  user             PlatformUser       @relation(fields: [userId], references: [id])
+  accessTokenHash  String             @unique @map("access_token_hash")
+  refreshTokenHash String             @unique @map("refresh_token_hash")
+  accessExpiresAt  DateTime           @map("access_expires_at")
+  refreshExpiresAt DateTime           @map("refresh_expires_at")
+  ip               String?
+  userAgent        String?            @map("user_agent")
+  lastUsedAt       DateTime?          @map("last_used_at")
+  revokedAt        DateTime?          @map("revoked_at")
+  createdAt        temporal.CreatedAt @map("created_at")
+  updatedAt        temporal.UpdatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([refreshExpiresAt])
+  @@map("auth_tokens")
+}

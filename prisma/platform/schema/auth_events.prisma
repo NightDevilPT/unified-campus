@@ -1,0 +1,17 @@
+// use prisma-8
+// 3.10 auth_events (platform): sign-in history of Super Admins ONLY. Powers lockout and
+// break-in investigation. ip is text here (the design says inet); the app validates it.
+
+model AuthEvent {
+  id         BigInt(as: number) @id @default(autoincrement())
+  actorId    Uuid               @map("actor_id")
+  actor      PlatformUser       @relation(fields: [actorId], references: [id])
+  event      auth_event_type
+  result     auth_result
+  ip         String?
+  userAgent  String?            @map("user_agent")
+  occurredAt DateTime           @map("occurred_at")
+
+  @@index([actorId, occurredAt])
+  @@map("auth_events")
+}

@@ -1,0 +1,31 @@
+// use prisma-8
+// 3.2 tenants: the master record of every school or college. Status is the first request gate.
+// "Delete tenant" means archive. The slug cannot change after creation (app rule) and is the
+// institution's realm id.
+
+model Tenant {
+  id              Uuid               @id @onCreate(uuid(7))
+  name            String
+  slug            String             @unique
+  institutionType institution_type   @map("institution_type")
+  logoFileId      Uuid?              @map("logo_file_id")
+  logoFile        StoredFile?        @relation(fields: [logoFileId], references: [id])
+  status          tenant_status      @default(draft)
+  statusReason    String?            @map("status_reason")
+  contactEmail    String?            @map("contact_email")
+  contactPhone    String?            @map("contact_phone")
+  city            String?
+  wizardStep      Int(storage: int2) @default(1) @map("wizard_step") // 1 to 3, where the draft stopped
+  modulesVersion  Int                @default(1) @map("modules_version") // bumped on every module change
+  createdById     Uuid               @map("created_by")
+  createdBy       PlatformUser       @relation(fields: [createdById], references: [id])
+  activatedAt     DateTime?          @map("activated_at")
+  suspendedAt     DateTime?          @map("suspended_at")
+  archivedAt      DateTime?          @map("archived_at")
+  createdAt       temporal.CreatedAt @map("created_at")
+  updatedAt       temporal.UpdatedAt @map("updated_at")
+
+  @@index([status])
+  @@check(expression: sql`slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'`, name: "tenants_slug_format")
+  @@map("tenants")
+}

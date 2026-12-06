@@ -1,0 +1,94 @@
+// use prisma-8
+// All enums of the PLATFORM database (design doc section 3). Stored as text with a CHECK.
+
+enum platform_user_status {
+  @@type("pg/text@1")
+  invited  = "invited"
+  active   = "active"
+  disabled = "disabled"
+}
+
+enum institution_type {
+  @@type("pg/text@1")
+  school   = "school"
+  college  = "college"
+  coaching = "coaching"
+  other    = "other"
+}
+
+// provisioning = activation requested, setup running in the background
+enum tenant_status {
+  @@type("pg/text@1")
+  draft        = "draft"
+  provisioning = "provisioning"
+  active       = "active"
+  suspended    = "suspended"
+  archived     = "archived"
+}
+
+enum db_connection_mode {
+  @@type("pg/text@1")
+  shared   = "shared"
+  url      = "url"
+  isolated = "isolated"
+}
+
+enum db_health {
+  @@type("pg/text@1")
+  unknown     = "unknown"
+  connected   = "connected"
+  unreachable = "unreachable"
+}
+
+enum module_type {
+  @@type("pg/text@1")
+  core     = "core"
+  optional = "optional"
+}
+
+enum subscription_status {
+  @@type("pg/text@1")
+  trial     = "trial"
+  active    = "active"
+  expired   = "expired"
+  suspended = "suspended"
+  cancelled = "cancelled"
+}
+
+enum payment_method {
+  @@type("pg/text@1")
+  cash          = "cash"
+  bank_transfer = "bank_transfer"
+  upi           = "upi"
+  cheque        = "cheque"
+  other         = "other"
+}
+
+enum payment_source {
+  @@type("pg/text@1")
+  manual  = "manual"
+  gateway = "gateway"
+}
+
+enum payment_status {
+  @@type("pg/text@1")
+  pending  = "pending"
+  verified = "verified"
+  void     = "void"
+}
+
+enum auth_event_type {
+  @@type("pg/text@1")
+  sign_in          = "sign_in"
+  sign_out         = "sign_out"
+  failed_sign_in   = "failed_sign_in"
+  password_changed = "password_changed"
+  password_reset   = "password_reset"
+  locked           = "locked"
+}
+
+enum auth_result {
+  @@type("pg/text@1")
+  success = "success"
+  failed  = "failed"
+}

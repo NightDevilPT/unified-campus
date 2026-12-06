@@ -1,0 +1,15 @@
+// use prisma-8
+// 3.5 modules: the fixed list of product modules (21 rows). Reference data seeded by each
+// release; nobody edits it from a screen.
+
+model Module {
+  code       String             @id // for example: student, fee, front_office
+  name       String
+  moduleType module_type        @map("module_type")
+  sortOrder  Int(storage: int2) @map("sort_order")
+  isActive   Boolean            @default(true) @map("is_active") // false for a retired module
+  createdAt  temporal.CreatedAt @map("created_at")
+  updatedAt  temporal.UpdatedAt @map("updated_at")
+
+  @@map("modules")
+}

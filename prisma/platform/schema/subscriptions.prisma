@@ -1,0 +1,21 @@
+// use prisma-8
+// 3.7 subscriptions: an institution's validity (no plans). One current row per institution.
+// valid_until always equals the latest period_to among verified payments.
+
+model Subscription {
+  id              Uuid                @id @onCreate(uuid(7))
+  tenantId        Uuid                @unique @map("tenant_id")
+  tenant          Tenant              @relation(fields: [tenantId], references: [id])
+  status          subscription_status @default(trial)
+  validFrom       Date                @map("valid_from")
+  validUntil      Date                @map("valid_until")
+  isTrial         Boolean             @default(false) @map("is_trial")
+  trialEndsAt     Date?               @map("trial_ends_at")
+  statusChangedAt DateTime            @map("status_changed_at")
+  cancelledAt     DateTime?           @map("cancelled_at")
+  createdAt       temporal.CreatedAt  @map("created_at")
+  updatedAt       temporal.UpdatedAt  @map("updated_at")
+
+  @@check(expression: sql`valid_until >= valid_from`, name: "subscriptions_period_valid")
+  @@map("subscriptions")
+}

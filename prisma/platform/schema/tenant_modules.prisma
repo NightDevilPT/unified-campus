@@ -1,0 +1,21 @@
+// use prisma-8
+// 3.6 tenant_modules: which modules an institution has switched on, and until when.
+// Effective end date = the earlier of valid_until_override and the subscription's valid_until.
+// Every change bumps tenants.modules_version and writes an audit row (done in the app).
+
+model TenantModule {
+  tenantId           Uuid               @map("tenant_id")
+  tenant             Tenant             @relation(fields: [tenantId], references: [id])
+  moduleCode         String             @map("module_code")
+  module             Module             @relation(fields: [moduleCode], references: [code])
+  enabled            Boolean            @default(true)
+  validUntilOverride Date?              @map("valid_until_override") // only when set shorter by hand
+  enabledAt          DateTime?          @map("enabled_at")
+  enabledById        Uuid?              @map("enabled_by")
+  enabledBy          PlatformUser?      @relation(fields: [enabledById], references: [id])
+  createdAt          temporal.CreatedAt @map("created_at")
+  updatedAt          temporal.UpdatedAt @map("updated_at")
+
+  @@id([tenantId, moduleCode])
+  @@map("tenant_modules")
+}

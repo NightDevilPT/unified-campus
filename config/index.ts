@@ -1,3 +1,5 @@
+import { secretsConfig } from "./secrets.config";
+import { databaseConfig } from "./database.config";
 import { emailConfig } from "./email.config";
 import { redisConfig } from "./redis.config";
 import { jwtConfig } from "./jwt.config";
@@ -12,4 +14,6 @@ export const config = {
   jwt: jwtConfig,
   rateLimit: rateLimitConfig,
   email: emailConfig,
+  database: databaseConfig,
+  secrets: secretsConfig,
 };

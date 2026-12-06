@@ -1,0 +1,24 @@
+// use prisma-8
+// 3.3 tenant_databases: where each institution's data lives. One row per institution.
+// The URL is a secret: stored encrypted (authenticated encryption + key id), replace-only,
+// never returned to any screen or API response.
+
+model TenantDatabase {
+  tenantId         Uuid               @id @map("tenant_id")
+  tenant           Tenant             @relation(fields: [tenantId], references: [id])
+  connectionMode   db_connection_mode @default(url) @map("connection_mode")
+  dbUrlEncrypted   Bytes?             @map("db_url_encrypted") // null only in shared mode
+  encryptionKeyId  String?            @map("encryption_key_id")
+  host             String? // display only, parsed from the URL, never a secret
+  health           db_health          @default(unknown)
+  lastCheckedAt    DateTime?          @map("last_checked_at")
+  lastError        String?            @map("last_error") // never contains credentials
+  migrationVersion String?            @map("migration_version")
+  urlReplacedAt    DateTime?          @map("url_replaced_at")
+  urlReplacedById  Uuid?              @map("url_replaced_by")
+  urlReplacedBy    PlatformUser?      @relation(fields: [urlReplacedById], references: [id])
+  createdAt        temporal.CreatedAt @map("created_at")
+  updatedAt        temporal.UpdatedAt @map("updated_at")
+
+  @@map("tenant_databases")
+}

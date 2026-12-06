@@ -1,0 +1,18 @@
+// use prisma-8
+// 3.5.1 module_actions: the fixed actions of each module (create, read, promote, ...).
+// Seeded by the release. Role ticks live in the institution database, not here.
+
+model ModuleAction {
+  moduleCode  String             @map("module_code")
+  module      Module             @relation(fields: [moduleCode], references: [code])
+  actionCode  String             @map("action_code")
+  name        String
+  description String?
+  sortOrder   Int(storage: int2) @map("sort_order")
+  isActive    Boolean            @default(true) @map("is_active") // false when a release retires it
+  createdAt   temporal.CreatedAt @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
+
+  @@id([moduleCode, actionCode])
+  @@map("module_actions")
+}

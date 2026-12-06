@@ -1,0 +1,48 @@
+// use prisma-8
+// 3.8 payment_entries: what an institution paid the PLATFORM (not student fees).
+// Never deleted, only voided. Manual now; a gateway later (provider fields reserved).
+
+model PaymentEntry {
+  id             Uuid                             @id @onCreate(uuid(7))
+  tenantId       Uuid                             @map("tenant_id")
+  tenant         Tenant                           @relation(fields: [tenantId], references: [id])
+  subscriptionId Uuid                             @map("subscription_id")
+  subscription   Subscription                     @relation(fields: [subscriptionId], references: [id])
+  amount         Decimal(precision: 12, scale: 2)
+  currency       String(storage: char, length: 3)
+  method         payment_method
+  referenceNo    String?                          @map("reference_no") // transaction or cheque number
+  paidOn         Date                             @map("paid_on")
+  periodFrom     Date                             @map("period_from")
+  periodTo       Date                             @map("period_to")
+  source         payment_source                   @default(manual)
+  status         payment_status                   @default(pending)
+  proofFileId    Uuid?                            @map("proof_file_id")
+  proofFile      StoredFile?                      @relation(fields: [proofFileId], references: [id])
+  notes          String?
+  provider       String? // reserved for the gateway
+  providerRef    String?                          @map("provider_ref")
+  rawPayload     Json(storage: jsonb)?            @map("raw_payload")
+  recordedById   Uuid?                            @map("recorded_by")
+  recordedBy     PlatformUser?                    @relation("recorded", fields: [recordedById], references: [id])
+  recordedAt     DateTime?                        @map("recorded_at")
+  verifiedById   Uuid?                            @map("verified_by")
+  verifiedBy     PlatformUser?                    @relation("verified", fields: [verifiedById], references: [id])
+  verifiedAt     DateTime?                        @map("verified_at")
+  voidedById     Uuid?                            @map("voided_by")
+  voidedBy       PlatformUser?                    @relation("voided", fields: [voidedById], references: [id])
+  voidedAt       DateTime?                        @map("voided_at")
+  voidReason     String?                          @map("void_reason") // required when voiding (app rule)
+  createdAt      temporal.CreatedAt               @map("created_at")
+  updatedAt      temporal.UpdatedAt               @map("updated_at")
+
+  // A repeated gateway webhook must not extend validity twice.
+  @@unique([provider, providerRef])
+  // A reference number can be reused only after its payment is voided.
+  @@index([tenantId, referenceNo], unique: true, where: sql`reference_no IS NOT NULL AND status <> 'void'`, name: "payment_entries_reference_unique")
+  @@index([tenantId, paidOn])
+  @@index([status])
+  @@index([paidOn])
+  @@check(expression: sql`period_to > period_from`, name: "payment_entries_period_valid")
+  @@map("payment_entries")
+}

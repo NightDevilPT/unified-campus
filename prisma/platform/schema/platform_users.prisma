@@ -1,0 +1,24 @@
+// use prisma-8
+// 3.1 platform_users: Super Admin accounts. They sign in at /super-admin/login only.
+// Rule (enforced in the app): at least one active platform user must always exist.
+// email is stored lowercase by the app so the unique index is case-insensitive in practice.
+
+model PlatformUser {
+  id                 Uuid                 @id @onCreate(uuid(7))
+  fullName           String               @map("full_name")
+  email              String               @unique
+  phone              String?
+  passwordHash       String               @map("password_hash")
+  status             platform_user_status @default(invited)
+  mustChangePassword Boolean              @default(true) @map("must_change_password")
+  lastSignInAt       DateTime?            @map("last_sign_in_at")
+  failedAttempts     Int(storage: int2)   @default(0) @map("failed_attempts")
+  lockedUntil        DateTime?            @map("locked_until")
+  sessionVersion     Int                  @default(1) @map("session_version") // bump to sign out everywhere
+  createdById        Uuid?                @map("created_by")
+  createdBy          PlatformUser?        @relation(fields: [createdById], references: [id])
+  createdAt          temporal.CreatedAt   @map("created_at")
+  updatedAt          temporal.UpdatedAt   @map("updated_at")
+
+  @@map("platform_users")
+}
