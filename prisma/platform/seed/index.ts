@@ -4,6 +4,7 @@ import { cleanPlatformDb } from "./clean";
 import { moduleActionsSeed } from "./module-actions.seed";
 import { modulesSeed } from "./modules.seed";
 import { superAdminSeed } from "./super-admin.seed";
+import { tenantsSeed } from "./tenants.seed";
 
 // One seed step. It must be safe to run many times (check before it writes).
 export type Seed = {
@@ -15,7 +16,7 @@ const log = logger.child("seed");
 
 // To add more data later: create <name>.seed.ts that exports a Seed and add it here.
 // Order matters (a step may need rows from an earlier one).
-const seeds: Seed[] = [superAdminSeed, modulesSeed, moduleActionsSeed];
+const seeds: Seed[] = [superAdminSeed, modulesSeed, moduleActionsSeed, tenantsSeed];
 
 const main = async () => {
   try {

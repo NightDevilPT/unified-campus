@@ -76,12 +76,12 @@ Loose ends to tidy (small, can be done alongside task 2):
 
 ### 4. Institutions list and wizard step 1
 **Needs:** 1, 2, 3
-- [ ] Tenants feature (`lib/tenants/`): list, create draft, edit, status change, archive
+- [ ] Tenants feature (`lib/tenants/`): list (done), create draft, edit, status change, archive
 - [ ] Slug rules: lowercase, URL-safe, 3 to 40 characters, not reserved (`super-admin`, `api`, `login`, `tenant`, ...), cannot change after creation
 - [ ] Database URL step: encrypt and store in `tenant_databases`, health check, replace URL (never return it)
 - [ ] Connection test function (used by the wizard and the daily job)
-- [ ] APIs in `app/api/platform/tenants/`
-- [ ] Screens: dashboard, institutions list, empty state, wizard step 1 (wireframes B1 to B5)
+- [ ] APIs in `app/api/platform/tenants/` (list and summary done; create, edit, status next)
+- [ ] Screens: dashboard, institutions list (B2 done: cards, status tabs, search, table, empty state, pagination), wizard step 1 (wireframes B1 to B5)
 - [ ] Every change writes an audit row with `auditService.record` (rule 32)
 - [ ] Wrap the create APIs with `idempotencyService.run` and use `response.unexpected` in catch blocks (see task 1)
 
