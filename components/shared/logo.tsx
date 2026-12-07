@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 type LogoProps = {
   name?: string; // shown next to the mark; an institution can pass its own
+  subtitle?: string; // small line under the name (for example the portal)
   href?: string;
   className?: string;
 };
@@ -11,6 +12,7 @@ type LogoProps = {
 // Mark and name, used in headers, footers and sign-in pages.
 const Logo = ({
   name = "Unified-Campus",
+  subtitle,
   href = "/",
   className,
 }: LogoProps) => (
@@ -21,7 +23,14 @@ const Logo = ({
     <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
       <GraduationCap className="size-[18px]" />
     </span>
-    {name}
+    {subtitle ? (
+      <span className="flex flex-col leading-tight">
+        {name}
+        <span className="text-xs font-normal text-muted-foreground">{subtitle}</span>
+      </span>
+    ) : (
+      name
+    )}
   </Link>
 );
 

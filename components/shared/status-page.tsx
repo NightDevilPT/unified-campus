@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import {
   Empty,
   EmptyContent,
@@ -15,6 +16,7 @@ type StatusPageProps = {
   description: string;
   actions: ReactNode;
   footer?: string;
+  className?: string; // for example `min-h-0 flex-1` to fill a page inside the app layout
 };
 
 // Shared layout for 404 / 403 / 500 pages.
@@ -25,8 +27,9 @@ const StatusPage = ({
   description,
   actions,
   footer,
+  className,
 }: StatusPageProps) => (
-  <main className="flex min-h-screen items-center justify-center p-6">
+  <main className={cn("flex min-h-screen items-center justify-center p-6", className)}>
     <Empty className="border-0">
       <EmptyHeader>
         <EmptyMedia

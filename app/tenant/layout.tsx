@@ -1,9 +1,5 @@
-import React, { ReactNode } from 'react'
+import type { ReactNode } from "react";
 
-const layout = ({children}: {children:ReactNode}) => {
-  return (
-    <div>{children}</div>
-  )
-}
+const TenantLayout = ({ children }: { children: ReactNode }) => <div>{children}</div>;
 
-export default layout
+export default TenantLayout;

@@ -9,6 +9,10 @@ export const humanize = (name: string): string =>
 export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 // A value as it reads inside a sentence: text in quotes, yes/no, "empty" for nothing, long text cut.
+// "Platform Owner" -> "PO" (up to two letters, for avatars).
+export const initials = (name: string): string =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+
 export const formatValue = (value: unknown, max = 60): string => {
   if (value === null || value === undefined || value === "") return "empty";
   if (typeof value === "boolean") return value ? "yes" : "no";
