@@ -67,11 +67,12 @@ Loose ends to tidy (small, can be done alongside task 2):
 - [ ] Super Admin pages: login (password or emailed code), forgot password, reset password (wireframes A1, A2); a signed-in user with `mustChangePassword` is sent to the reset flow
 - [ ] Platform shell: menu, header, sign-out (wireframe group H)
 
-### 3. Modules and actions seed
+### 3. Modules and actions seed (done)
 **Needs:** seed runner (done). Can run in parallel with task 2.
-- [ ] `modules.seed.ts`: 21 rows. Core (13): dashboard, academic_setup, roles_permissions, user_management, student, teacher, attendance, timetable, exam, fee, leave, notice, report. Optional (8): front_office, transport, hostel, library, inventory, hr, payroll, communication
-- [ ] `module-actions.seed.ts`: the actions of each module (student: create, read, update, delete, promote, import; teacher also assign class and assign subject; and so on)
-- [ ] Add both to `prisma/platform/seed/index.ts`, in order
+- [x] `modules.seed.ts`: 21 rows. Core (13): dashboard, academic_setup, roles_permissions, user_management, student, teacher, attendance, timetable, exam, fee, leave, notice, report. Optional (8): front_office, transport, hostel, library, inventory, hr, payroll, communication
+- [x] `module-actions.seed.ts`: 98 actions for the 13 core modules and Front Office (PRD 5.6 catalog and the Tenant Admin matrix). Each module ends with a `settings` action (what the Full control level adds). The other 7 optional modules have no actions yet: add them with the module.
+- [x] Both listed in `prisma/platform/seed/index.ts`, in order. Each seed adds missing rows, fixes changed ones and retires (`is_active = false`) rows that left the list; rows are never deleted.
+- Note: which level (Viewer, Editor, Manager, Full control) holds which action is not stored in `module_actions`; the permission engine decides it (task 13).
 
 ### 4. Institutions list and wizard step 1
 **Needs:** 1, 2, 3
@@ -181,7 +182,8 @@ Loose ends to tidy (small, can be done alongside task 2):
 - [ ] Usage snapshots (`tenant_usage_snapshots`), "Measure now" and "Measure all"
 - [ ] Database health and `migration_version` check; "behind latest" on the Databases screen
 - [ ] Release job: run tenant migrations on every active institution, a few at a time, retry failures
-- [ ] Platform admins screen (D4), Permission catalog screen (D2), Audit log screen (F4)
+- [x] Permission catalog screen (D2): `GET /api/platform/permission-catalog` and `/platform/permissions` (levels are defined in `lib/permissions`)
+- [ ] Platform admins screen (D3), Audit log screen (F4)
 - [ ] Retention for usage snapshots (90 days daily, then monthly)
 - [ ] Delete expired `idempotency_keys` rows (after `expires_at`)
 

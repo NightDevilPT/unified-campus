@@ -20,20 +20,45 @@ import type {
   Result,
   SessionState,
 } from "./types";
-import { OTP_LENGTH, type EmailInput, type LoginInput, type OtpInput, type ResetPasswordInput } from "./validation";
+import {
+  OTP_LENGTH,
+  type EmailInput,
+  type LoginInput,
+  type OtpInput,
+  type ResetPasswordInput,
+} from "./validation";
 
 // Super Admin sign-in: the main logic only. It knows nothing about requests, responses or cookies.
 // The routes in app/api/platform/auth/ read the request, call these functions and build the response.
 
-export { parseEmail, parseLogin, parseOtp, parseResetPassword } from "./validation";
-export type { PlatformUserRow, PlatformUserView, RequestContext } from "./types";
+export {
+  parseEmail,
+  parseLogin,
+  parseOtp,
+  parseResetPassword,
+} from "./validation";
+export type {
+  PlatformUserRow,
+  PlatformUserView,
+  RequestContext,
+} from "./types";
 
 const log = logger.child("platform-auth");
 
 type Db = Pick<PlatformDb, "orm">;
 
-const { cookieName, secureCookie, maxFailedAttempts, lockMinutes, homePath, otpMinutes, otpMaxAttempts, resendSeconds, resetMinutes, resetPasswordPath } =
-  config.jwt.platform;
+const {
+  cookieName,
+  secureCookie,
+  maxFailedAttempts,
+  lockMinutes,
+  homePath,
+  otpMinutes,
+  otpMaxAttempts,
+  resendSeconds,
+  resetMinutes,
+  resetPasswordPath,
+} = config.jwt.platform;
 const REALM = "platform"; // a tenant token can never be taken for a Super Admin token
 const TOUCH_AFTER_MS = 60_000; // last_used_at is written at most once a minute
 const INVALID_CODE = "Invalid or expired code.";
@@ -57,7 +82,9 @@ export const contextOf = (headers: Headers): RequestContext => ({
 
 // Where to send the browser after a renewal: a path inside /platform only, never another site.
 export const safeNext = (next: string | null): string =>
-  next && next.startsWith("/platform") && !next.startsWith("//") ? next : homePath;
+  next && next.startsWith("/platform") && !next.startsWith("//")
+    ? next
+    : homePath;
 
 // Both tokens of one session. Only their SHA-256 hashes are stored; the browser gets the access token only.
 const issue = (user: PlatformUserRow) => {
@@ -68,14 +95,21 @@ const issue = (user: PlatformUserRow) => {
     access,
     refresh,
     accessExpiresAt: new Date(jwtService.verify(access, "access")!.exp * 1000),
-    refreshExpiresAt: new Date(jwtService.verify(refresh, "refresh")!.exp * 1000),
+    refreshExpiresAt: new Date(
+      jwtService.verify(refresh, "refresh")!.exp * 1000,
+    ),
   };
 };
 
-const cookieLifetime = (refreshExpiresAt: Date) => Math.max(0, Math.floor((refreshExpiresAt.getTime() - Date.now()) / 1000));
+const cookieLifetime = (refreshExpiresAt: Date) =>
+  Math.max(0, Math.floor((refreshExpiresAt.getTime() - Date.now()) / 1000));
 
 // A new session (one auth_tokens row) for a user who just proved who they are.
-const createSession = async (db: Db, user: PlatformUserRow, ctx: RequestContext): Promise<IssuedSession> => {
+const createSession = async (
+  db: Db,
+  user: PlatformUserRow,
+  ctx: RequestContext,
+): Promise<IssuedSession> => {
   const t = issue(user);
   await db.orm.public.AuthToken.create({
     userId: user.id,
@@ -87,28 +121,48 @@ const createSession = async (db: Db, user: PlatformUserRow, ctx: RequestContext)
     userAgent: ctx.userAgent,
     lastUsedAt: new Date(),
   });
-  return { accessToken: t.access, maxAgeSec: cookieLifetime(t.refreshExpiresAt) };
+  return {
+    accessToken: t.access,
+    maxAgeSec: cookieLifetime(t.refreshExpiresAt),
+  };
 };
 
 // Checks the session cookie against the database: the token must be ours, its session must not
 // be revoked, and the user must still be active with the same session_version.
-export const checkSession = async (token: string | undefined, db: Db = dbService.platform()): Promise<SessionState> => {
+export const checkSession = async (
+  token: string | undefined,
+  db: Db = dbService.platform(),
+): Promise<SessionState> => {
   if (!token) return { status: "invalid" };
   const live = jwtService.verify(token, "access");
-  const claims = live ?? jwtService.verify(token, "access", { ignoreExpiration: true });
+  const claims =
+    live ?? jwtService.verify(token, "access", { ignoreExpiration: true });
   if (!claims || claims.realm !== REALM) return { status: "invalid" };
 
   const orm = db.orm.public;
-  const session = await orm.AuthToken.where({ accessTokenHash: sha256Hex(token) }).first();
+  const session = await orm.AuthToken.where({
+    accessTokenHash: sha256Hex(token),
+  }).first();
   if (!session || session.revokedAt) return { status: "invalid" };
   const user = await orm.PlatformUser.first({ id: session.userId });
-  if (!user || user.status !== "active" || user.sessionVersion !== claims.sv) return { status: "invalid" };
+  if (!user || user.status !== "active" || user.sessionVersion !== claims.sv)
+    return { status: "invalid" };
 
   if (!live || session.accessExpiresAt <= new Date()) {
-    return { status: "expired", user, sessionId: session.id, refreshExpiresAt: session.refreshExpiresAt };
+    return {
+      status: "expired",
+      user,
+      sessionId: session.id,
+      refreshExpiresAt: session.refreshExpiresAt,
+    };
   }
-  if (!session.lastUsedAt || Date.now() - session.lastUsedAt.getTime() > TOUCH_AFTER_MS) {
-    await orm.AuthToken.where({ id: session.id }).updateAll({ lastUsedAt: new Date() });
+  if (
+    !session.lastUsedAt ||
+    Date.now() - session.lastUsedAt.getTime() > TOUCH_AFTER_MS
+  ) {
+    await orm.AuthToken.where({ id: session.id }).updateAll({
+      lastUsedAt: new Date(),
+    });
   }
   return { status: "ok", user, sessionId: session.id };
 };
@@ -121,10 +175,16 @@ export const renewSession = async (
 ): Promise<{ user: PlatformUserRow; session: IssuedSession } | null> => {
   const state = await checkSession(token, db);
   if (state.status === "invalid") return null;
-  const refreshExpiresAt = state.status === "expired" ? state.refreshExpiresAt : null;
+  const refreshExpiresAt =
+    state.status === "expired" ? state.refreshExpiresAt : null;
   const orm = db.orm.public;
   const row = await orm.AuthToken.where({ id: state.sessionId }).first();
-  if (!row || row.refreshExpiresAt <= new Date() || (refreshExpiresAt && refreshExpiresAt <= new Date())) return null;
+  if (
+    !row ||
+    row.refreshExpiresAt <= new Date() ||
+    (refreshExpiresAt && refreshExpiresAt <= new Date())
+  )
+    return null;
 
   const t = issue(state.user);
   await orm.AuthToken.where({ id: row.id }).updateAll({
@@ -134,12 +194,23 @@ export const renewSession = async (
     refreshExpiresAt: t.refreshExpiresAt,
     lastUsedAt: new Date(),
   });
-  return { user: state.user, session: { accessToken: t.access, maxAgeSec: cookieLifetime(t.refreshExpiresAt) } };
+  return {
+    user: state.user,
+    session: {
+      accessToken: t.access,
+      maxAgeSec: cookieLifetime(t.refreshExpiresAt),
+    },
+  };
 };
 
 // Ends the session this cookie belongs to. Safe to call with an unknown or already revoked token.
-export const revokeSession = async (token: string, db: Db = dbService.platform()): Promise<void> => {
-  await db.orm.public.AuthToken.where({ accessTokenHash: sha256Hex(token) }).updateAll({ revokedAt: new Date() });
+export const revokeSession = async (
+  token: string,
+  db: Db = dbService.platform(),
+): Promise<void> => {
+  await db.orm.public.AuthToken.where({
+    accessTokenHash: sha256Hex(token),
+  }).updateAll({ revokedAt: new Date() });
 };
 
 // Ends every open session of a user (password change, sign out everywhere).
@@ -149,27 +220,58 @@ const revokeAllSessions = async (db: Db, userId: string): Promise<void> => {
     .updateAll({ revokedAt: new Date() });
 };
 
-type CookieParts = [name: string, value: string, options: { httpOnly: true; secure: boolean; sameSite: "lax"; path: string; maxAge: number }];
+type CookieParts = [
+  name: string,
+  value: string,
+  options: {
+    httpOnly: true;
+    secure: boolean;
+    sameSite: "lax";
+    path: string;
+    maxAge: number;
+  },
+];
 
 // The cookie carries the access token only. HttpOnly keeps scripts away from it; SameSite=Lax
 // keeps other sites from sending it on a write. A route sets it: `res.cookies.set(...sessionCookie(session))`.
 export const sessionCookie = (session: IssuedSession): CookieParts => [
   cookieName,
   session.accessToken,
-  { httpOnly: true, secure: secureCookie, sameSite: "lax", path: "/", maxAge: session.maxAgeSec },
+  {
+    httpOnly: true,
+    secure: secureCookie,
+    sameSite: "lax",
+    path: "/",
+    maxAge: session.maxAgeSec,
+  },
 ];
 
-export const clearedSessionCookie = (): CookieParts => sessionCookie({ accessToken: "", maxAgeSec: 0 });
+export const clearedSessionCookie = (): CookieParts =>
+  sessionCookie({ accessToken: "", maxAgeSec: 0 });
 
 // A hash to compare against when the email is unknown, so "no such user" takes as long as "wrong password".
 let dummyHash: Promise<string> | undefined;
 const dummy = () => (dummyHash ??= hashPassword(crypto.randomUUID()));
 
-const audit = (ctx: RequestContext, entry: AuditEntry, db?: Parameters<typeof auditService.record>[1]) =>
-  auditService.record({ ...entry, ip: ctx.ip ?? undefined, userAgent: ctx.userAgent ?? undefined }, db);
+const audit = (
+  ctx: RequestContext,
+  entry: AuditEntry,
+  db?: Parameters<typeof auditService.record>[1],
+) =>
+  auditService.record(
+    {
+      ...entry,
+      ip: ctx.ip ?? undefined,
+      userAgent: ctx.userAgent ?? undefined,
+    },
+    db,
+  );
 
 const locked = (until: Date): Result<never> => {
-  const minutes = Math.max(1, Math.ceil((until.getTime() - Date.now()) / 60_000));
+  const minutes = Math.max(
+    1,
+    Math.ceil((until.getTime() - Date.now()) / 60_000),
+  );
   return {
     ok: false,
     error: {
@@ -181,17 +283,35 @@ const locked = (until: Date): Result<never> => {
 };
 
 // Counts a wrong password. At the limit the account locks for a while and the counter starts again.
-const registerFailure = async (user: PlatformUserRow, ctx: RequestContext): Promise<void> => {
+const registerFailure = async (
+  user: PlatformUserRow,
+  ctx: RequestContext,
+): Promise<void> => {
   const attempts = user.failedAttempts + 1;
   const lock = attempts >= maxFailedAttempts;
   await dbService
     .platform()
     .orm.public.PlatformUser.where({ id: user.id })
-    .updateAll(lock ? { failedAttempts: 0, lockedUntil: new Date(Date.now() + lockMinutes * 60_000) } : { failedAttempts: attempts });
+    .updateAll(
+      lock
+        ? {
+            failedAttempts: 0,
+            lockedUntil: new Date(Date.now() + lockMinutes * 60_000),
+          }
+        : { failedAttempts: attempts },
+    );
   log.warn("wrong password", { userId: user.id, attempts });
-  await audit(ctx, { action: "auth.failed_sign_in", result: "failed", actorId: user.id, after: { email: user.email } });
+  await audit(ctx, {
+    action: "auth.failed_sign_in",
+    result: "failed",
+    actorId: user.id,
+    after: { email: user.email },
+  });
   if (lock) {
-    log.warn("account locked after failed attempts", { userId: user.id, lockMinutes });
+    log.warn("account locked after failed attempts", {
+      userId: user.id,
+      lockMinutes,
+    });
     await audit(ctx, {
       action: "auth.locked",
       result: "failed",
@@ -211,18 +331,33 @@ export const signIn = async (
 ): Promise<Result<{ user: PlatformUserRow; session: IssuedSession }>> => {
   const db = dbService.platform();
   const user = await db.orm.public.PlatformUser.where({ email }).first();
-  const invalid: Result<never> = { ok: false, error: { code: "UNAUTHORIZED", message: INVALID_LOGIN } };
+  const invalid: Result<never> = {
+    ok: false,
+    error: { code: "UNAUTHORIZED", message: INVALID_LOGIN },
+  };
 
   if (user?.lockedUntil && user.lockedUntil > new Date()) {
     log.warn("sign-in refused, account locked", { userId: user.id });
-    await audit(ctx, { action: "auth.failed_sign_in", result: "failed", actorId: user.id, after: { email, reason: "account locked" } });
+    await audit(ctx, {
+      action: "auth.failed_sign_in",
+      result: "failed",
+      actorId: user.id,
+      after: { email, reason: "account locked" },
+    });
     return locked(user.lockedUntil);
   }
 
-  const passwordOk = await verifyPassword(password, user?.passwordHash ?? (await dummy()));
+  const passwordOk = await verifyPassword(
+    password,
+    user?.passwordHash ?? (await dummy()),
+  );
   if (!user) {
     log.warn("sign-in with unknown email");
-    await audit(ctx, { action: "auth.failed_sign_in", result: "failed", after: { email } });
+    await audit(ctx, {
+      action: "auth.failed_sign_in",
+      result: "failed",
+      after: { email },
+    });
     return invalid;
   }
   if (!passwordOk) {
@@ -230,8 +365,16 @@ export const signIn = async (
     return invalid;
   }
   if (user.status !== "active") {
-    log.warn("sign-in refused, account not active", { userId: user.id, status: user.status });
-    await audit(ctx, { action: "auth.failed_sign_in", result: "failed", actorId: user.id, after: { email, reason: `account ${user.status}` } });
+    log.warn("sign-in refused, account not active", {
+      userId: user.id,
+      status: user.status,
+    });
+    await audit(ctx, {
+      action: "auth.failed_sign_in",
+      result: "failed",
+      actorId: user.id,
+      after: { email, reason: `account ${user.status}` },
+    });
     return invalid;
   }
 
@@ -245,10 +388,20 @@ const completeSignIn = async (
   method: "password" | "otp",
 ): Promise<Result<{ user: PlatformUserRow; session: IssuedSession }>> => {
   const db = dbService.platform();
-  await db.orm.public.PlatformUser.where({ id: user.id }).updateAll({ failedAttempts: 0, lockedUntil: null, lastSignInAt: new Date() });
+  await db.orm.public.PlatformUser.where({ id: user.id }).updateAll({
+    failedAttempts: 0,
+    lockedUntil: null,
+    lastSignInAt: new Date(),
+  });
   const session = await createSession(db, user, ctx);
   log.info("signed in", { userId: user.id, method });
-  await audit(ctx, { action: "auth.sign_in", actorId: user.id, entity: "platform_user", entityId: user.id, after: { method } });
+  await audit(ctx, {
+    action: "auth.sign_in",
+    actorId: user.id,
+    entity: "platform_user",
+    entityId: user.id,
+    after: { method },
+  });
   return { ok: true, data: { user, session } };
 };
 
@@ -257,12 +410,16 @@ const completeSignIn = async (
 
 const otpKey = (userId: string) => `platform-auth:otp:${userId}`;
 const otpTriesKey = (userId: string) => `platform-auth:otp-tries:${userId}`;
-const resendKey = (kind: "otp" | "reset", userId: string) => `platform-auth:${kind}-resend:${userId}`;
+const resendKey = (kind: "otp" | "reset", userId: string) =>
+  `platform-auth:${kind}-resend:${userId}`;
 const resetKey = (tokenHash: string) => `platform-auth:reset:${tokenHash}`;
 const resetOfKey = (userId: string) => `platform-auth:reset-of:${userId}`;
 
 const findActive = async (email: string) => {
-  const user = await dbService.platform().orm.public.PlatformUser.where({ email }).first();
+  const user = await dbService
+    .platform()
+    .orm.public.PlatformUser.where({ email })
+    .first();
   return user && user.status === "active" ? user : null;
 };
 
@@ -274,16 +431,25 @@ export const requestOtp = async ({ email }: EmailInput): Promise<void> => {
     log.warn("sign-in code asked for an unknown, inactive or locked account");
     return;
   }
-  if ((await redisService.incr(resendKey("otp", user.id), resendSeconds)) > 1) return;
+  if ((await redisService.incr(resendKey("otp", user.id), resendSeconds)) > 1)
+    return;
 
   const code = String(randomInt(0, 10 ** OTP_LENGTH)).padStart(OTP_LENGTH, "0");
-  await redisService.set(otpKey(user.id), sha256Hex(`${user.id}:${code}`), { ttlSec: otpMinutes * 60 });
+  await redisService.set(otpKey(user.id), sha256Hex(`${user.id}:${code}`), {
+    ttlSec: otpMinutes * 60,
+  });
   await redisService.del(otpTriesKey(user.id));
   try {
-    await emailService.send({ to: user.email, ...otpTemplate({ name: user.fullName, code, minutes: otpMinutes }) });
+    await emailService.send({
+      to: user.email,
+      ...otpTemplate({ name: user.fullName, code, minutes: otpMinutes }),
+    });
     log.info("sign-in code sent", { userId: user.id });
   } catch (err) {
-    log.error("sign-in code mail failed", { userId: user.id, error: err instanceof Error ? err.message : err });
+    log.error("sign-in code mail failed", {
+      userId: user.id,
+      error: err instanceof Error ? err.message : err,
+    });
   }
 };
 
@@ -292,20 +458,33 @@ export const signInWithOtp = async (
   { email, code }: OtpInput,
   ctx: RequestContext,
 ): Promise<Result<{ user: PlatformUserRow; session: IssuedSession }>> => {
-  const invalid: Result<never> = { ok: false, error: { code: "UNAUTHORIZED", message: INVALID_CODE } };
+  const invalid: Result<never> = {
+    ok: false,
+    error: { code: "UNAUTHORIZED", message: INVALID_CODE },
+  };
   const user = await findActive(email);
   if (!user) {
-    await audit(ctx, { action: "auth.failed_sign_in", result: "failed", after: { email, reason: "code, unknown account" } });
+    await audit(ctx, {
+      action: "auth.failed_sign_in",
+      result: "failed",
+      after: { email, reason: "code, unknown account" },
+    });
     return invalid;
   }
-  if (user.lockedUntil && user.lockedUntil > new Date()) return locked(user.lockedUntil);
+  if (user.lockedUntil && user.lockedUntil > new Date())
+    return locked(user.lockedUntil);
 
   const tries = await redisService.incr(otpTriesKey(user.id), otpMinutes * 60);
   const stored = await redisService.get<string>(otpKey(user.id));
   if (tries > otpMaxAttempts || stored !== sha256Hex(`${user.id}:${code}`)) {
     if (tries >= otpMaxAttempts) await redisService.del(otpKey(user.id));
     log.warn("wrong sign-in code", { userId: user.id, tries });
-    await audit(ctx, { action: "auth.failed_sign_in", result: "failed", actorId: user.id, after: { email, reason: "wrong code" } });
+    await audit(ctx, {
+      action: "auth.failed_sign_in",
+      result: "failed",
+      actorId: user.id,
+      after: { email, reason: "wrong code" },
+    });
     return invalid;
   }
 
@@ -315,40 +494,75 @@ export const signInWithOtp = async (
 };
 
 // Emails a one-time link to set a new password. Same quiet answer as requestOtp.
-export const forgotPassword = async ({ email }: EmailInput, ctx: RequestContext): Promise<void> => {
+export const forgotPassword = async (
+  { email }: EmailInput,
+  ctx: RequestContext,
+): Promise<void> => {
   const user = await findActive(email);
   if (!user) {
     log.warn("password reset asked for an unknown or inactive account");
     return;
   }
-  if ((await redisService.incr(resendKey("reset", user.id), resendSeconds)) > 1) return;
+  if ((await redisService.incr(resendKey("reset", user.id), resendSeconds)) > 1)
+    return;
 
   const token = randomBytes(32).toString("hex"); // only its hash is stored
   const hash = sha256Hex(token);
   const older = await redisService.get<string>(resetOfKey(user.id));
   if (older) await redisService.del(resetKey(older)); // a new link replaces the old one
-  await redisService.set(resetKey(hash), user.id, { ttlSec: resetMinutes * 60 });
-  await redisService.set(resetOfKey(user.id), hash, { ttlSec: resetMinutes * 60 });
+  await redisService.set(resetKey(hash), user.id, {
+    ttlSec: resetMinutes * 60,
+  });
+  await redisService.set(resetOfKey(user.id), hash, {
+    ttlSec: resetMinutes * 60,
+  });
 
   const link = `${config.email.appUrl}${resetPasswordPath}?token=${token}`;
   try {
-    await emailService.send({ to: user.email, ...resetPasswordTemplate({ name: user.fullName, link, minutes: resetMinutes }) });
+    await emailService.send({
+      to: user.email,
+      ...resetPasswordTemplate({
+        name: user.fullName,
+        link,
+        minutes: resetMinutes,
+      }),
+    });
     log.info("password reset link sent", { userId: user.id });
   } catch (err) {
-    log.error("password reset mail failed", { userId: user.id, error: err instanceof Error ? err.message : err });
+    log.error("password reset mail failed", {
+      userId: user.id,
+      error: err instanceof Error ? err.message : err,
+    });
   }
-  await audit(ctx, { action: "auth.password_reset_requested", actorId: user.id, entity: "platform_user", entityId: user.id, after: { email: user.email } });
+  await audit(ctx, {
+    action: "auth.password_reset_requested",
+    actorId: user.id,
+    entity: "platform_user",
+    entityId: user.id,
+    after: { email: user.email },
+  });
 };
 
 // Sets the new password from the emailed link. The link works once. Every session ends and the account
 // is unlocked; the user then signs in with the new password.
-export const resetPassword = async ({ token, newPassword }: ResetPasswordInput, ctx: RequestContext): Promise<Result<null>> => {
+export const resetPassword = async (
+  { token, newPassword }: ResetPasswordInput,
+  ctx: RequestContext,
+): Promise<Result<null>> => {
   const hash = sha256Hex(token);
   const userId = await redisService.get<string>(resetKey(hash));
-  const user = userId ? await dbService.platform().orm.public.PlatformUser.first({ id: userId }) : null;
+  const user = userId
+    ? await dbService.platform().orm.public.PlatformUser.first({ id: userId })
+    : null;
   if (!user || user.status !== "active") {
     log.warn("password reset with an invalid or used link");
-    return { ok: false, error: { code: "VALIDATION_ERROR", details: [{ field: "token", message: INVALID_LINK }] } };
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        details: [{ field: "token", message: INVALID_LINK }],
+      },
+    };
   }
 
   const passwordHash = await hashPassword(newPassword);
@@ -361,7 +575,16 @@ export const resetPassword = async ({ token, newPassword }: ResetPasswordInput, 
       lockedUntil: null,
     });
     await revokeAllSessions(tx, user.id);
-    await audit(ctx, { action: "auth.password_reset", actorId: user.id, entity: "platform_user", entityId: user.id }, tx);
+    await audit(
+      ctx,
+      {
+        action: "auth.password_reset",
+        actorId: user.id,
+        entity: "platform_user",
+        entityId: user.id,
+      },
+      tx,
+    );
   });
   await redisService.del(resetKey(hash));
   await redisService.del(resetOfKey(user.id));
@@ -370,13 +593,21 @@ export const resetPassword = async ({ token, newPassword }: ResetPasswordInput, 
 };
 
 // Ends the session behind this cookie. Safe to call with no cookie or an unknown one.
-export const signOut = async (token: string | undefined, ctx: RequestContext): Promise<void> => {
+export const signOut = async (
+  token: string | undefined,
+  ctx: RequestContext,
+): Promise<void> => {
   if (!token) return;
   const state = await checkSession(token);
   await revokeSession(token);
   if (state.status !== "invalid") {
     log.info("signed out", { userId: state.user.id });
-    await audit(ctx, { action: "auth.sign_out", actorId: state.user.id, entity: "platform_user", entityId: state.user.id });
+    await audit(ctx, {
+      action: "auth.sign_out",
+      actorId: state.user.id,
+      entity: "platform_user",
+      entityId: state.user.id,
+    });
   }
 };
 
@@ -387,12 +618,19 @@ export const authenticate = async (
   { allowMustChange = false } = {},
 ): Promise<Result<{ user: PlatformUserRow }>> => {
   const state = await checkSession(token);
-  if (state.status === "invalid") return { ok: false, error: { code: "UNAUTHORIZED" } };
+  if (state.status === "invalid")
+    return { ok: false, error: { code: "UNAUTHORIZED" } };
   if (state.status === "expired") {
     return { ok: false, error: { code: "SESSION_EXPIRED" } };
   }
   if (state.user.mustChangePassword && !allowMustChange) {
-    return { ok: false, error: { code: "FORBIDDEN", message: "Change your password before continuing." } };
+    return {
+      ok: false,
+      error: {
+        code: "FORBIDDEN",
+        message: "Change your password before continuing.",
+      },
+    };
   }
   return { ok: true, data: { user: state.user } };
 };
