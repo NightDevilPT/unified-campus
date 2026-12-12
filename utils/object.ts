@@ -1,7 +1,7 @@
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
 // Any field whose NAME looks like one of these is replaced before the data is stored or logged.
-const SENSITIVE = /pass(word|wd)?|secret|token|hash|authorization|cookie|api[-_]?key|private[-_]?key|encrypted|db[-_]?url|otp/i;
+const SENSITIVE = /pass(word|wd)?|secret|token|hash|authorization|cookie|api[-_]?key|private[-_]?key|encrypted|(db|database)[-_]?url|connection[-_]?string|otp/i;
 
 const MAX_DEPTH = 6;
 const MAX_STRING = 1000;

@@ -77,28 +77,28 @@ Loose ends to tidy (small, can be done alongside task 2):
 ### 4. Institutions list and wizard step 1
 **Needs:** 1, 2, 3
 - [ ] Tenants feature (`lib/tenants/`): list (done), create draft, edit, status change, archive
-- [ ] Slug rules: lowercase, URL-safe, 3 to 40 characters, not reserved (`super-admin`, `api`, `login`, `tenant`, ...), cannot change after creation
-- [ ] Database URL step: encrypt and store in `tenant_databases`, health check, replace URL (never return it)
-- [ ] Connection test function (used by the wizard and the daily job)
-- [ ] APIs in `app/api/platform/tenants/` (list and summary done; create, edit, status next)
-- [ ] Screens: dashboard, institutions list (B2 done: cards, status tabs, search, table, empty state, pagination), wizard step 1 (wireframes B1 to B5)
+- [x] Slug rules: lowercase, URL-safe, 3 to 40 characters, not reserved (`super-admin`, `api`, `login`, `tenant`, ...), cannot change after creation
+- [x] Database URL step: encrypt and store in `tenant_databases`, health check, replace URL (never return it)
+- [x] Connection test function (`dbService.testConnection`, used by the wizard and later the daily job)
+- [ ] APIs in `app/api/platform/tenants/` (list, summary, create draft, get, edit draft, slug check, test connection done; status change and archive next)
+- [ ] Screens: dashboard, institutions list (B2 done: cards, status tabs, search, table, empty state, pagination), wizard step 1 done (B4, resumable); steps 2 and 3 are Task 6; dashboard B1 and detail B5 pending (wireframes B1 to B5)
 - [ ] Every change writes an audit row with `auditService.record` (rule 32)
 - [ ] Wrap the create APIs with `idempotencyService.run` and use `response.unexpected` in catch blocks (see task 1)
 
 ### 5. File storage service
 **Needs:** 2
-- [ ] Storage service on R2 (S3 SDK is installed): upload, signed download, delete
-- [ ] Keys prefixed by tenant (`tenants/{id}/...`)
-- [ ] `stored_files` rows written on upload; type and size limits
-- [ ] Logo upload in wizard step 1
+- [x] Storage service on R2 (`lib/services/storage/`): upload, signed download, delete
+- [x] Keys prefixed by tenant slug (`<slug>/<purpose>/<uuid>.<ext>`)
+- [x] `stored_files` rows written on upload; type and size limits (`utils/file.ts`)
+- [x] Logo upload in wizard step 1 (sent with tenant create/update, no separate upload API)
 
 ### 6. Wizard step 2: subscription and modules
 **Needs:** 3, 4
-- [ ] Subscription create (trial or paid period) and `tenant_modules` rows
-- [ ] Per-module "shorter end date" (`valid_until_override`)
-- [ ] Every module change bumps `tenants.modules_version` and writes an audit row
-- [ ] Wizard step 3: review (connection and modules check)
-- [ ] "Save draft" and `wizard_step` handling
+- [x] Subscription create (trial or paid period) and `tenant_modules` rows
+- [x] Per-module "shorter end date" (`valid_until_override`)
+- [x] Every module change bumps `tenants.modules_version` and writes an audit row
+- [x] Wizard step 3: review (connection and modules check). "Activate" and "Start trial" work (task 11)
+- [x] "Save draft" and `wizard_step` handling (step 2 moves the draft to step 3)
 
 ### 7. Payments
 **Needs:** 5, 6
@@ -141,10 +141,10 @@ Loose ends to tidy (small, can be done alongside task 2):
 
 ### 11. Activation
 **Needs:** 4, 6, 10 (and 8 for default forms)
-- [ ] Status flow: draft → provisioning → active, back to draft with `status_reason` on failure
+- [x] Status flow: draft → provisioning → active, back to draft with `status_reason` on failure (`activateTenant`; creating the tables waits for task 10)
 - [ ] Steps are safe to repeat: create tables on the new database, set `migration_version`, default roles, settings, number sequences, rbac version
 - [ ] Copy default forms for the enabled modules (after step 8)
-- [ ] Write the audit row
+- [x] Write the audit row
 - [ ] "Setting up" and "Activation failed" screen states (not in the wireframes yet)
 
 ### 12. Tenant Admin creation

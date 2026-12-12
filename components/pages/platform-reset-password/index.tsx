@@ -25,7 +25,11 @@ const PlatformResetPasswordPage = () => {
   };
 
   // No field error means the link itself is wrong or used up; the server's message goes under the form.
-  const general = resetPassword.isFailed && !resetPassword.error?.details?.some((d) => d.field === "newPassword") ? resetPassword.message : null;
+  const general =
+    resetPassword.isFailed &&
+    !resetPassword.error?.details?.some((d) => d.field === "newPassword")
+      ? resetPassword.message
+      : null;
 
   return (
     <FormPanel
@@ -35,13 +39,21 @@ const PlatformResetPasswordPage = () => {
       onSubmit={submit}
       actions={
         !resetPassword.isSuccess && (
-          <Button type="submit" form="platform-reset-password" size="lg" disabled={resetPassword.isPending || !token || mismatch}>
+          <Button
+            type="submit"
+            form="platform-reset-password"
+            size="lg"
+            disabled={resetPassword.isPending || !token || mismatch}
+          >
             {resetPassword.isPending ? "Saving…" : "Save password"}
           </Button>
         )
       }
       footer={
-        <Link href="/platform/auth/login" className="text-[13px] text-primary hover:underline">
+        <Link
+          href="/platform/auth/login"
+          className="text-[13px] text-primary hover:underline"
+        >
           Back to sign in
         </Link>
       }
@@ -50,11 +62,32 @@ const PlatformResetPasswordPage = () => {
         <FieldDescription>{resetPassword.message}</FieldDescription>
       ) : (
         <>
-          <FormField name="newPassword" label="New password" error={resetPassword.error}>
-            {(control) => <Input {...control} type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />}
+          <FormField
+            name="newPassword"
+            label="New password"
+            error={resetPassword.error}
+          >
+            {(control) => (
+              <Input
+                {...control}
+                type="password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            )}
           </FormField>
           <FormField name="confirm" label="Confirm password">
-            {(control) => <Input {...control} aria-invalid={mismatch} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
+            {(control) => (
+              <Input
+                {...control}
+                aria-invalid={mismatch}
+                type="password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+              />
+            )}
           </FormField>
           {mismatch && <FieldError>The passwords do not match.</FieldError>}
           <FieldError>{general}</FieldError>

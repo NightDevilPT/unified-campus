@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server";
+import { config } from "@/config";
 import { logger } from "@/lib/services/logger/logger.service";
 import { response } from "@/lib/services/response/response.service";
 import { securityConfig } from "./config";
@@ -59,12 +60,20 @@ export const pagePolicy = (incoming: Headers) => {
   const nonce = btoa(crypto.randomUUID());
   const dev = process.env.NODE_ENV === "development";
   let policy = csp.page.join("; ").replaceAll("{nonce}", nonce);
+  // Pictures served from the storage (institution logos) come as signed links to the bucket's address.
+  policy = policy.replace(
+    "img-src 'self' blob: data:",
+    `img-src 'self' blob: data: ${config.storage.imageSources.join(" ")}`.trimEnd(),
+  );
   if (dev) {
     // The Next.js and React dev tools need eval and add <style> tags with no nonce. A nonce
     // cancels 'unsafe-inline' in the same directive, so the dev style rule has none. Not used in production.
     policy = policy
       .replace("'strict-dynamic'", "'strict-dynamic' 'unsafe-eval'")
-      .replace(`style-src 'self' 'nonce-${nonce}'`, "style-src 'self' 'unsafe-inline'");
+      .replace(
+        `style-src 'self' 'nonce-${nonce}'`,
+        "style-src 'self' 'unsafe-inline'",
+      );
   }
   const requestHeaders = new Headers(incoming);
   requestHeaders.set("x-nonce", nonce);

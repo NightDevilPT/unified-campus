@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, LogOut } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { BreadcrumbContext } from "@/components/context/breadcrumb-context";
 import Logo from "@/components/shared/logo";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -57,6 +58,7 @@ const AppLayout = ({
   children,
 }: AppLayoutProps) => {
   const pathname = usePathname();
+  const [pageLabel, setPageLabel] = useState<string | null>(null); // set by the page, see breadcrumb-context
   // The item that owns this URL: the longest href that is the path or a parent of it. The home
   // item matches only its own URL, because every other URL of the portal starts with it.
   const current = items
@@ -138,10 +140,24 @@ const AppLayout = ({
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>
-                    {current?.label ?? "Page not found"}
-                  </BreadcrumbPage>
+                  {pageLabel && current ? (
+                    <BreadcrumbLink render={<Link href={current.href} />}>
+                      {current.label}
+                    </BreadcrumbLink>
+                  ) : (
+                    <BreadcrumbPage>
+                      {current?.label ?? "Page not found"}
+                    </BreadcrumbPage>
+                  )}
                 </BreadcrumbItem>
+                {pageLabel && (
+                  <>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      <BreadcrumbPage>{pageLabel}</BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </>
+                )}
               </BreadcrumbList>
             </Breadcrumb>
           </div>
@@ -153,7 +169,9 @@ const AppLayout = ({
           </div>
         </header>
         <ScrollArea className="min-h-0 flex-1">
-          <div className="flex min-h-full flex-col">{children}</div>
+          <BreadcrumbContext.Provider value={setPageLabel}>
+            <div className="flex min-h-full flex-col">{children}</div>
+          </BreadcrumbContext.Provider>
         </ScrollArea>
       </SidebarInset>
     </SidebarProvider>

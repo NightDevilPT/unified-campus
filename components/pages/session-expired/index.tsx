@@ -11,7 +11,10 @@ const SessionExpiredPage = () => (
     title="You were signed out"
     description="Your session ended for safety. Sign in again to continue where you were."
     actions={
-      <Link href="/platform/auth/login" className={cn(buttonVariants({ size: "lg" }))}>
+      <Link
+        href="/platform/auth/login"
+        className={cn(buttonVariants({ size: "lg" }))}
+      >
         Sign in
       </Link>
     }

@@ -1,4 +1,9 @@
-import type { ApiFailure, ApiListResponse, ApiResponse, ErrorCode } from "@/lib/services/response/types";
+import type {
+  ApiFailure,
+  ApiListResponse,
+  ApiResponse,
+  ErrorCode,
+} from "@/lib/services/response/types";
 import type { ApiConfig, ApiParams, ApiRequestOptions } from "./types";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -32,8 +37,12 @@ export class ApiService {
     return this.request<T>("GET", path, undefined, options);
   }
   // A paginated list: `data` is an array and `pagination` is set.
-  async list<T>(path: string, options?: ApiRequestOptions): Promise<ApiListResponse<T> | ApiFailure> {
-    return (await this.request<T>("GET", path, undefined, options)) as ApiListResponse<T> | ApiFailure;
+  async list<T>(
+    path: string,
+    options?: ApiRequestOptions,
+  ): Promise<ApiListResponse<T> | ApiFailure> {
+    return (await this.request<T>("GET", path, undefined, options)) as
+      ApiListResponse<T> | ApiFailure;
   }
   post<T>(path: string, body?: unknown, options?: ApiRequestOptions) {
     return this.request<T>("POST", path, body, options);
@@ -48,20 +57,42 @@ export class ApiService {
     return this.request<T>("DELETE", path, undefined, options);
   }
 
-  private async request<T>(method: Method, path: string, body?: unknown, options: ApiRequestOptions = {}): Promise<ApiResponse<T>> {
+  private async request<T>(
+    method: Method,
+    path: string,
+    body?: unknown,
+    options: ApiRequestOptions = {},
+  ): Promise<ApiResponse<T>> {
     const res = await this.send<T>(method, path, body, options);
 
     // The access token ran out: renew the session once and repeat the call. Only SESSION_EXPIRED
     // does this; a wrong password or a missing session (plain UNAUTHORIZED) is the caller's to show.
     const { refreshPath, onUnauthorized } = this.config;
-    if (res.success || res.error.code !== "SESSION_EXPIRED" || options.skipRefresh || !refreshPath || path.startsWith(refreshPath)) return res;
-    if (await this.renew(refreshPath)) return this.send<T>(method, path, body, options);
+    // No session at all (cookie gone, user removed): nothing to renew, the app sends the user to sign in.
+    if (
+      !res.success &&
+      res.error.code === "UNAUTHORIZED" &&
+      !options.skipRefresh
+    )
+      onUnauthorized?.();
+    if (
+      res.success ||
+      res.error.code !== "SESSION_EXPIRED" ||
+      options.skipRefresh ||
+      !refreshPath ||
+      path.startsWith(refreshPath)
+    )
+      return res;
+    if (await this.renew(refreshPath))
+      return this.send<T>(method, path, body, options);
     onUnauthorized?.();
     return res;
   }
 
   private renew(refreshPath: string): Promise<boolean> {
-    this.renewing ??= this.send("POST", refreshPath, undefined, { skipRefresh: true })
+    this.renewing ??= this.send("POST", refreshPath, undefined, {
+      skipRefresh: true,
+    })
       .then((res) => res.success)
       .finally(() => {
         this.renewing = null;
@@ -69,12 +100,31 @@ export class ApiService {
     return this.renewing;
   }
 
-  private async send<T>(method: Method, path: string, body: unknown, options: ApiRequestOptions): Promise<ApiResponse<T>> {
-    if (typeof window === "undefined") return this.failure("INTERNAL_ERROR", "The api client works in the browser only.");
+  private async send<T>(
+    method: Method,
+    path: string,
+    body: unknown,
+    options: ApiRequestOptions,
+  ): Promise<ApiResponse<T>> {
+    if (typeof window === "undefined")
+      return this.failure(
+        "INTERNAL_ERROR",
+        "The api client works in the browser only.",
+      );
     // Only our own paths: a full url would send the request body to another site.
-    if (!path.startsWith("/") || path.startsWith("//")) return this.failure("BAD_REQUEST", "Use a path that starts with a single /.");
+    if (!path.startsWith("/") || path.startsWith("//"))
+      return this.failure(
+        "BAD_REQUEST",
+        "Use a path that starts with a single /.",
+      );
 
-    const { params, headers, signal, timeoutMs = DEFAULT_TIMEOUT_MS, idempotent } = options;
+    const {
+      params,
+      headers,
+      signal,
+      timeoutMs = DEFAULT_TIMEOUT_MS,
+      idempotent,
+    } = options;
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -93,18 +143,42 @@ export class ApiService {
         signal: controller.signal,
         headers: {
           Accept: "application/json",
-          ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-          ...(idempotent && WRITE_METHODS.includes(method) ? { "Idempotency-Key": crypto.randomUUID() } : {}),
+          // A FormData body (a form with a file) gets its Content-Type, with the boundary, from the browser.
+          ...(body !== undefined && !(body instanceof FormData)
+            ? { "Content-Type": "application/json" }
+            : {}),
+          ...(idempotent && WRITE_METHODS.includes(method)
+            ? { "Idempotency-Key": crypto.randomUUID() }
+            : {}),
           ...headers,
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body:
+          body === undefined
+            ? undefined
+            : body instanceof FormData
+              ? body
+              : JSON.stringify(body),
       });
-      const json = (await res.json().catch(() => null)) as ApiResponse<T> | null;
+      const json = (await res
+        .json()
+        .catch(() => null)) as ApiResponse<T> | null;
       // A body that is not our format (a proxy error page, for example) still becomes a normal failure.
-      return json && typeof json.success === "boolean" ? json : this.failure("INTERNAL_ERROR", "Unexpected response from the server.", res.status);
+      return json && typeof json.success === "boolean"
+        ? json
+        : this.failure(
+            "INTERNAL_ERROR",
+            "Unexpected response from the server.",
+            res.status,
+          );
     } catch {
-      if (signal?.aborted) return this.failure("BAD_REQUEST", "The request was cancelled.");
-      return this.failure("INTERNAL_ERROR", timedOut ? "The server took too long to answer. Please try again." : "Network error. Check your connection and try again.");
+      if (signal?.aborted)
+        return this.failure("BAD_REQUEST", "The request was cancelled.");
+      return this.failure(
+        "INTERNAL_ERROR",
+        timedOut
+          ? "The server took too long to answer. Please try again."
+          : "Network error. Check your connection and try again.",
+      );
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener("abort", cancel);
@@ -114,16 +188,25 @@ export class ApiService {
   private url(path: string, params?: ApiParams): string {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params ?? {})) {
-      if (value !== undefined && value !== null && value !== "") query.set(key, String(value));
+      if (value !== undefined && value !== null && value !== "")
+        query.set(key, String(value));
     }
     const text = query.toString();
     return text ? `${path}${path.includes("?") ? "&" : "?"}${text}` : path;
   }
 
-  private failure(code: ErrorCode, message: string, status?: number): ApiFailure {
+  private failure(
+    code: ErrorCode,
+    message: string,
+    status?: number,
+  ): ApiFailure {
     return {
       success: false,
-      statusCode: (status && status >= 400 ? status : code === "BAD_REQUEST" ? 400 : 500) as ApiFailure["statusCode"],
+      statusCode: (status && status >= 400
+        ? status
+        : code === "BAD_REQUEST"
+          ? 400
+          : 500) as ApiFailure["statusCode"],
       message,
       data: null,
       error: { code },

@@ -29,15 +29,43 @@ const steps: [table: string, run: (tx: Tx) => PromiseLike<unknown>][] = [
   ["platform_users", (tx) => tx.orm.public.PlatformUser.where((r) => r.id.isNotNull()).deleteAll()],
 ];
 
-export const cleanPlatformDb = async (db: Db): Promise<void> => {
+// What cleaning one seed step removes: its own rows and every table that points at them (a row cannot
+// stay when the row it points at is deleted). Step names are the Seed names in index.ts.
+const logs = ["idempotency_keys", "auth_tokens", "audit_logs"];
+const tenantTables = [
+  "payment_entries",
+  "tenant_usage_snapshots",
+  "tenant_modules",
+  "tenant_databases",
+  "subscriptions",
+  "tenants.logo",
+  "stored_files",
+  "tenants",
+];
+export const CLEAN_TABLES: Record<string, string[]> = {
+  "super-admin": [
+    ...logs,
+    ...tenantTables,
+    "platform_users.created_by",
+    "platform_users",
+  ],
+  modules: ["tenant_modules", "module_actions", "modules"],
+  "module-actions": ["module_actions"],
+  tenants: [...logs, ...tenantTables],
+};
+
+// Deletes the rows of the named seed steps (see CLEAN_TABLES), or of every table when no names are given.
+// Tables and migrations stay. All or nothing.
+export const cleanPlatformDb = async (db: Db, names?: string[]): Promise<void> => {
   const covered = new Set(steps.map(([table]) => table));
   const missing = Object.keys(dbService.platformContract.storage.namespaces.public.entries.table).filter(
     (table) => !covered.has(table),
   );
   if (missing.length) throw new Error(`clean.ts has no step for: ${missing.join(", ")}`);
 
+  const wanted = names && new Set(names.flatMap((name) => CLEAN_TABLES[name] ?? (() => { throw new Error(`clean.ts has no tables for "${name}"`); })()));
   await db.transaction(async (tx) => {
-    for (const [, run] of steps) await run(tx);
+    for (const [table, run] of steps) if (!wanted || wanted.has(table)) await run(tx);
   });
-  log.warn("platform database cleaned (all rows removed)");
+  log.warn(names ? `cleaned: ${names.join(", ")}` : "platform database cleaned (all rows removed)");
 };

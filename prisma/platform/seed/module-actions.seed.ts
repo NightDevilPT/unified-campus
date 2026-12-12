@@ -152,6 +152,8 @@ const actions: Record<string, Action[]> = {
 // (is_active = false) an action that left the catalog. Rows are never deleted, so a re-run is safe.
 export const moduleActionsSeed: Seed = {
   name: "module-actions",
+  clean: false, // true: delete this step's rows first (development only)
+  seed: true, // false: skip this step
   async run(db) {
     const table = db.orm.public.ModuleAction;
 

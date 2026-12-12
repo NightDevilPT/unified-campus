@@ -14,7 +14,10 @@ const LoginForm = () => {
   const router = useRouter();
   const next = useSearchParams().get("next");
   // Only go back to a platform page of ours; anything else (another site) goes to the dashboard.
-  const target = next?.startsWith("/platform/") && !next.startsWith("//") ? next : "/platform";
+  const target =
+    next?.startsWith("/platform/") && !next.startsWith("//")
+      ? next
+      : "/platform";
 
   const { signIn } = usePlatformAuth().actions;
   const [email, setEmail] = useState("");
@@ -27,7 +30,8 @@ const LoginForm = () => {
   };
 
   // A message with no field (wrong password, locked account) is shown under the form.
-  const general = signIn.isFailed && !signIn.error?.details?.length ? signIn.message : null;
+  const general =
+    signIn.isFailed && !signIn.error?.details?.length ? signIn.message : null;
 
   return (
     <FormPanel
@@ -36,19 +40,45 @@ const LoginForm = () => {
       formId="platform-login"
       onSubmit={submit}
       actions={
-        <Button type="submit" form="platform-login" size="lg" disabled={signIn.isPending}>
+        <Button
+          type="submit"
+          form="platform-login"
+          size="lg"
+          disabled={signIn.isPending}
+        >
           {signIn.isPending ? "Signing in…" : "Sign in"}
         </Button>
       }
       footer="Institution staff, students and parents sign in on their own institution's page."
     >
       <FormField name="email" label="Email" error={signIn.error}>
-        {(control) => <Input {...control} type="email" autoComplete="username" placeholder="owner@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />}
+        {(control) => (
+          <Input
+            {...control}
+            type="email"
+            autoComplete="username"
+            placeholder="owner@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        )}
       </FormField>
       <FormField name="password" label="Password" error={signIn.error}>
-        {(control) => <Input {...control} type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+        {(control) => (
+          <Input
+            {...control}
+            type="password"
+            autoComplete="current-password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        )}
       </FormField>
-      <Link href="/platform/auth/forgot-password" className="text-[13px] text-primary hover:underline">
+      <Link
+        href="/platform/auth/forgot-password"
+        className="text-[13px] text-primary hover:underline"
+      >
         Forgot password?
       </Link>
       <FieldError>{general}</FieldError>

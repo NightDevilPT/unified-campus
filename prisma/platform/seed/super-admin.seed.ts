@@ -10,6 +10,8 @@ const MIN_PASSWORD_LENGTH = 8;
 // it is left untouched, so a re-run never resets a password someone has changed.
 export const superAdminSeed: Seed = {
   name: "super-admin",
+  clean: false, // true: delete this step's rows first (development only)
+  seed: true, // false: skip this step
   async run(db) {
     const email = process.env.SUPER_ADMIN?.trim().toLowerCase();
     const password = process.env.SUPER_ADMIN_PASSWORD;

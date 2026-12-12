@@ -14,7 +14,11 @@ type NotFoundPageProps = {
 };
 
 // The 404 page (wireframe G1). Every area uses it with its own way home.
-const NotFoundPage = ({ homeHref = "/", homeLabel = "Back to home", className }: NotFoundPageProps) => {
+const NotFoundPage = ({
+  homeHref = "/",
+  homeLabel = "Back to home",
+  className,
+}: NotFoundPageProps) => {
   const router = useRouter();
   return (
     <StatusPage

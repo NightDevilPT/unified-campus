@@ -1,4 +1,7 @@
-export type ApiParams = Record<string, string | number | boolean | null | undefined>;
+export type ApiParams = Record<
+  string,
+  string | number | boolean | null | undefined
+>;
 
 // Options of one call. `body` is sent as JSON; `params` becomes the query string (empty values are left out).
 export type ApiRequestOptions = {

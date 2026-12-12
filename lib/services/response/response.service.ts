@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { config } from "@/config";
 import { logger } from "@/lib/services/logger/logger.service";
 import { securityConfig } from "@/middlewares/security-headers/config";
 import { REQUEST_START_HEADER } from "@/middlewares/request-timing/middleware";
@@ -64,20 +65,24 @@ export class ResponseService {
   }
 
   async error(code: ErrorCode, options: ErrorResponseOptions = {}) {
-    // A 500 never exposes a custom message or details: log them on the server instead.
+    // A 500 never exposes a custom message or details (only `debug`, which `unexpected` sets in development).
     const expose = code !== "INTERNAL_ERROR";
     const body: ApiFailure = {
       success: false,
       ...this.meta(code, expose ? options : undefined),
       data: null,
-      error: expose && options.details !== undefined ? { code, details: options.details } : { code },
+      error: {
+        code,
+        ...(expose && options.details !== undefined && { details: options.details }),
+        ...(!expose && options.debug && { debug: options.debug }), // only set in development
+      },
       pagination: null,
     };
     return this.send(body, options);
   }
 
   // For a `catch` block: logs the real error on the server (with the request id) and answers
-  // with the standard 500. The client never sees the error. `scope` names where it happened.
+  // with the standard 500. The client never sees the error (in development the 500 also has `error.debug`). `scope` names where it happened.
   //   try { ... } catch (err) { return response.unexpected(err, "tenants.create"); }
   async unexpected(err: unknown, scope: string) {
     log.error(`unexpected error in ${scope}`, {
@@ -85,7 +90,8 @@ export class ResponseService {
       error: err instanceof Error ? err.message : err,
       stack: err instanceof Error ? err.stack : undefined,
     });
-    return this.error("INTERNAL_ERROR");
+    const debug = config.logger.exposeErrors && err instanceof Error ? { scope, name: err.name, message: err.message } : undefined;
+    return this.error("INTERNAL_ERROR", { debug });
   }
 
   // Sends a response saved earlier by the idempotency service. Timing is fresh; the body is the original.

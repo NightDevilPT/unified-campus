@@ -18,7 +18,10 @@ const PlatformForgotPasswordPage = () => {
     await forgotPassword.run({ email });
   };
 
-  const general = forgotPassword.isFailed && !forgotPassword.error?.details?.length ? forgotPassword.message : null;
+  const general =
+    forgotPassword.isFailed && !forgotPassword.error?.details?.length
+      ? forgotPassword.message
+      : null;
 
   return (
     <FormPanel
@@ -28,13 +31,21 @@ const PlatformForgotPasswordPage = () => {
       onSubmit={submit}
       actions={
         !forgotPassword.isSuccess && (
-          <Button type="submit" form="platform-forgot-password" size="lg" disabled={forgotPassword.isPending}>
+          <Button
+            type="submit"
+            form="platform-forgot-password"
+            size="lg"
+            disabled={forgotPassword.isPending}
+          >
             {forgotPassword.isPending ? "Sending…" : "Send reset link"}
           </Button>
         )
       }
       footer={
-        <Link href="/platform/auth/login" className="text-[13px] text-primary hover:underline">
+        <Link
+          href="/platform/auth/login"
+          className="text-[13px] text-primary hover:underline"
+        >
           Back to sign in
         </Link>
       }
@@ -44,7 +55,16 @@ const PlatformForgotPasswordPage = () => {
       ) : (
         <>
           <FormField name="email" label="Email" error={forgotPassword.error}>
-            {(control) => <Input {...control} type="email" autoComplete="username" placeholder="owner@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />}
+            {(control) => (
+              <Input
+                {...control}
+                type="email"
+                autoComplete="username"
+                placeholder="owner@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            )}
           </FormField>
           <FieldError>{general}</FieldError>
         </>

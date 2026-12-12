@@ -1,4 +1,5 @@
 import { secretsConfig } from "./secrets.config";
+import { storageConfig } from "./storage.config";
 import { databaseConfig } from "./database.config";
 import { emailConfig } from "./email.config";
 import { redisConfig } from "./redis.config";
@@ -18,4 +19,5 @@ export const config = {
   database: databaseConfig,
   network: networkConfig,
   secrets: secretsConfig,
+  storage: storageConfig,
 };

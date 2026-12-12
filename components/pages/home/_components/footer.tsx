@@ -3,7 +3,13 @@ import { Mail, Phone } from "lucide-react";
 import Logo from "@/components/shared/logo";
 
 const COLUMNS = [
-  { title: "Product", links: [{ label: "Features", href: "#features" }, { label: "How it works", href: "#how" }] },
+  {
+    title: "Product",
+    links: [
+      { label: "Features", href: "#features" },
+      { label: "How it works", href: "#how" },
+    ],
+  },
   {
     title: "Company",
     links: [
@@ -28,7 +34,8 @@ const Footer = () => (
         <div className="flex flex-col gap-3 sm:col-span-2 lg:col-span-1">
           <Logo />
           <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
-            One platform for schools, colleges, tuition and coaching centres. Each institution keeps its own data.
+            One platform for schools, colleges, tuition and coaching centres.
+            Each institution keeps its own data.
           </p>
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <Mail className="size-4" />
@@ -43,7 +50,11 @@ const Footer = () => (
           <div key={col.title} className="flex flex-col gap-2.5">
             <div className="text-sm font-bold">{col.title}</div>
             {col.links.map((link) => (
-              <Link key={link.label} href={link.href} className="text-sm text-muted-foreground hover:text-foreground">
+              <Link
+                key={link.label}
+                href={link.href}
+                className="text-sm text-muted-foreground hover:text-foreground"
+              >
                 {link.label}
               </Link>
             ))}

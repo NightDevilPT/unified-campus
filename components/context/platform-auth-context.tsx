@@ -154,6 +154,13 @@ const PlatformAuthProvider = ({ children }: { children: ReactNode }) => {
     void loadUser().then(() => setChecked(true));
   }, [isPublicPage, loadUser]);
 
+  // The check finished and nobody is signed in (no cookie, ended or revoked session): go to the sign-in
+  // page and come back to this page after signing in. Never shows a page without a user.
+  useEffect(() => {
+    if (!isPublicPage && checked && !user)
+      router.replace(`${LOGIN_PATH}?next=${encodeURIComponent(pathname)}`);
+  }, [isPublicPage, checked, user, pathname, router]);
+
   const status: PlatformAuthStatus = user
     ? "authenticated"
     : checked

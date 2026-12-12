@@ -1,20 +1,16 @@
 import Link from "next/link";
+import InstitutionActions from "@/components/shared/institution-actions";
+import InstitutionAvatar from "@/components/shared/institution-avatar";
+import InstitutionStatusBadge from "@/components/shared/institution-status-badge";
 import { Badge } from "@/components/ui/badge";
 import type { DataColumn } from "@/components/shared/data-table";
 import type { TenantListItem } from "@/lib/tenants/types";
 import { formatDate } from "@/utils/date";
-import { capitalize, initials } from "@/utils/text";
+import { capitalize } from "@/utils/text";
 
 type Variant = "default" | "secondary" | "destructive" | "outline";
 
-// Badge look per value, as in wireframe B2: default is good, red is a problem.
-const STATUS: Record<string, Variant> = {
-  active: "default",
-  suspended: "secondary",
-  archived: "secondary",
-  draft: "outline",
-  provisioning: "outline",
-};
+// Badge look for subscription and database, as in wireframe B2: default is good, red is a problem.
 const SUBSCRIPTION: Record<string, Variant> = {
   active: "default",
   trial: "outline",
@@ -36,12 +32,15 @@ const institutionColumns: DataColumn<TenantListItem>[] = [
     hideable: false,
     cell: (t) => (
       <div className="flex items-center gap-3">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-xs font-bold">
-          {initials(t.name)}
-        </div>
+        <InstitutionAvatar
+          type={t.institutionType}
+          src={t.logoUrl}
+          alt={`${t.name} logo`}
+        />
         <div>
           <Link
-            href={`/platform/institutions/${t.id}`}
+            // a draft opens the setup where the user stopped; any other institution opens its detail page
+            href={`/platform/institutions/${t.id}${t.status === "draft" ? "/setup" : ""}`}
             className="font-semibold hover:underline"
           >
             {t.name}
@@ -60,9 +59,7 @@ const institutionColumns: DataColumn<TenantListItem>[] = [
   {
     id: "status",
     header: "Status",
-    cell: (t) => (
-      <Badge variant={STATUS[t.status]}>{capitalize(t.status)}</Badge>
-    ),
+    cell: (t) => <InstitutionStatusBadge status={t.status} />,
   },
   {
     id: "subscription",
@@ -97,6 +94,13 @@ const institutionColumns: DataColumn<TenantListItem>[] = [
       ) : (
         "-"
       ),
+  },
+  {
+    id: "actions",
+    header: "",
+    hideable: false,
+    className: "w-10 text-right",
+    cell: (t) => <InstitutionActions tenant={t} />,
   },
 ];
 

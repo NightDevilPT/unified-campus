@@ -13,5 +13,7 @@ export const rateLimitConfig: RateLimitConfig = {
     { path: "/api/platform/auth/otp/verify", limit: 10, windowSec: 60 },
     { path: "/api/platform/auth/forgot-password", limit: 5, windowSec: 60 }, // sends an email
     { path: "/api/platform/auth/reset-password", limit: 10, windowSec: 60 },
+    { path: "/api/platform/tenants/test-connection", limit: 10, windowSec: 60 }, // opens a database connection
+    { path: "/api/platform/tenants/slug-check", limit: 60, windowSec: 60 },
   ],
 };

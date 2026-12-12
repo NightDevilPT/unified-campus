@@ -269,6 +269,8 @@ const day = (offset: number) =>
 // is left alone, so a re-run never undoes a change made in the app. Development only.
 export const tenantsSeed: Seed = {
   name: "tenants",
+  clean: true, // true: delete this step's rows first (development only)
+  seed: false, // false: skip this step
   async run(db) {
     if (process.env.NODE_ENV === "production") {
       log.warn("sample institutions are not created in production");

@@ -11,6 +11,7 @@ export type FieldError = { field: string; message: string };
 export type ApiError = {
   code: ErrorCode; // stable value the frontend switches on
   details?: FieldError[];
+  debug?: { scope: string; name: string; message: string }; // development only, on a 500
 };
 
 export type Pagination = {
@@ -63,7 +64,7 @@ export type ResponseOptions = {
   startedAt?: number; // epoch ms; only for code that runs before the route (e.g. the proxy)
 };
 
-export type ErrorResponseOptions = ResponseOptions & { details?: FieldError[] };
+export type ErrorResponseOptions = ResponseOptions & { details?: FieldError[]; debug?: ApiError["debug"] };
 
 // Input for list(): the page asked for and the total number of items in the database.
 export type PageInput = { page: number; pageSize: number; total: number };

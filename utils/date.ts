@@ -12,3 +12,21 @@ export const formatDate = (value: string | Date | null | undefined): string => {
     year: "numeric",
   });
 };
+
+const DAY = 86_400_000;
+const at = (day: string) => new Date(`${day}T00:00:00`).getTime();
+const today = () => at(new Date().toLocaleDateString("en-CA")); // local date as YYYY-MM-DD
+
+// Whole days from today until a "YYYY-MM-DD" date. Negative once it has passed.
+export const daysLeft = (until: string): number =>
+  Math.round((at(until) - today()) / DAY);
+
+// How much of the period from -> until has passed, 0 to 100.
+export const percentElapsed = (from: string, until: string): number => {
+  const total = at(until) - at(from);
+  if (total <= 0) return 100;
+  return Math.min(
+    100,
+    Math.max(0, Math.round(((today() - at(from)) / total) * 100)),
+  );
+};

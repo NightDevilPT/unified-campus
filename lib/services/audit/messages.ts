@@ -10,4 +10,8 @@ export const messageTemplates: Record<string, string> = {
   "auth.locked": "The account was locked after repeated failed sign-ins.",
   "auth.password_reset_requested": "A password reset link was sent to {after.email}.",
   "auth.password_reset": "{actor} reset the password with an emailed link.",
+  "tenant.created": "{actor} added the institution {after.name} as a draft.",
+  "tenant.activated": "{actor} activated the institution: {changes}.",
+  "tenant.archived": "{actor} archived the institution: {changes}.",
+  "tenant.modules_updated": "{actor} set the modules and validity: {changes}.",
 };

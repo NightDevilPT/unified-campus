@@ -35,6 +35,8 @@ const modules: [code: string, name: string, type: ModuleType][] = [
 // A module code is an id other tables point at (tenant_modules, module_actions): never rename or reuse one.
 export const modulesSeed: Seed = {
   name: "modules",
+  clean: false, // true: delete this step's rows first (development only)
+  seed: true, // false: skip this step
   async run(db) {
     const table = db.orm.public.Module;
     const repeated = modules.map(([code]) => code).find((code, i, all) => all.indexOf(code) !== i);

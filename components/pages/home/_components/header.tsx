@@ -16,9 +16,16 @@ const Header = () => (
   <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
     <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-8 px-6">
       <Logo className="text-lg" />
-      <nav aria-label="Main" className="hidden flex-1 gap-6 text-sm font-semibold text-muted-foreground md:flex">
+      <nav
+        aria-label="Main"
+        className="hidden flex-1 gap-6 text-sm font-semibold text-muted-foreground md:flex"
+      >
         {NAV.map((item) => (
-          <Link key={item.label} href={item.href} className="hover:text-foreground">
+          <Link
+            key={item.label}
+            href={item.href}
+            className="hover:text-foreground"
+          >
             {item.label}
           </Link>
         ))}

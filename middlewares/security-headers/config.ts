@@ -15,7 +15,7 @@ export const securityConfig: SecurityConfig = {
 
   // Limits for every API. To change one API, add a rule with its path (longest matching path
   // wins), for example a file upload that needs a bigger body and multipart:
-  //   { path: "/api/platform/files", maxBodyBytes: 10_000_000, contentTypes: ["multipart/form-data"] }
+  //   { path: "/api/platform/tenants", maxBodyBytes: 3_000_000, contentTypes: ["application/json", "multipart/form-data"] }
   // or an API that must never run twice (payments): { path: "/api/platform/payments", idempotency: "required" }
   defaults: {
     maxBodyBytes: 1_000_000, // 1 MB
@@ -25,7 +25,14 @@ export const securityConfig: SecurityConfig = {
     idempotency: "optional", // sent = must be valid; "required" = must be sent
   },
 
-  rules: [],
+  rules: [
+    // The institution form can carry the logo (up to 2 MB, see utils/file.ts) as multipart.
+    {
+      path: "/api/platform/tenants",
+      maxBodyBytes: 3_000_000,
+      contentTypes: ["application/json", "multipart/form-data"],
+    },
+  ],
 
   // Content-Security-Policy. Pages get a fresh nonce per request ({nonce}); only scripts and styles
   // that carry it run, which stops injected script (XSS). Pages must be rendered per request
