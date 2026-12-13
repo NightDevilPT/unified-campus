@@ -94,7 +94,9 @@ const useActions = (setUser: (user: PlatformUserView | null) => void) => {
   }, [runSignOut, setUser]);
   const loadUser = useCallback(async () => {
     const res = await runMe();
-    setUser(res.success ? (res.data as PlatformUserView) : null);
+    // A cancelled call (BAD_REQUEST, see the api client) says nothing about the session: leave the user as is.
+    if (res.success) setUser(res.data as PlatformUserView);
+    else if (res.error.code !== "BAD_REQUEST") setUser(null);
     return res;
   }, [runMe, setUser]);
 
@@ -151,7 +153,13 @@ const PlatformAuthProvider = ({ children }: { children: ReactNode }) => {
   // On a page that needs a session, ask once who is signed in.
   useEffect(() => {
     if (isPublicPage) return;
-    void loadUser().then(() => setChecked(true));
+    // A call cancelled by a remount (React Strict Mode runs every effect twice in development) answers
+    // "failed": only the answer of the call that is still wanted may end the check.
+    let wanted = true;
+    void loadUser().then(() => wanted && setChecked(true));
+    return () => {
+      wanted = false;
+    };
   }, [isPublicPage, loadUser]);
 
   // The check finished and nobody is signed in (no cookie, ended or revoked session): go to the sign-in

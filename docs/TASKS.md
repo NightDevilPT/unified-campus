@@ -80,10 +80,10 @@ Loose ends to tidy (small, can be done alongside task 2):
 - [x] Slug rules: lowercase, URL-safe, 3 to 40 characters, not reserved (`super-admin`, `api`, `login`, `tenant`, ...), cannot change after creation
 - [x] Database URL step: encrypt and store in `tenant_databases`, health check, replace URL (never return it)
 - [x] Connection test function (`dbService.testConnection`, used by the wizard and later the daily job)
-- [ ] APIs in `app/api/platform/tenants/` (list, summary, create draft, get, edit draft, slug check, test connection done; status change and archive next)
-- [ ] Screens: dashboard, institutions list (B2 done: cards, status tabs, search, table, empty state, pagination), wizard step 1 done (B4, resumable); steps 2 and 3 are Task 6; dashboard B1 and detail B5 pending (wireframes B1 to B5)
-- [ ] Every change writes an audit row with `auditService.record` (rule 32)
-- [ ] Wrap the create APIs with `idempotencyService.run` and use `response.unexpected` in catch blocks (see task 1)
+- [~] APIs in `app/api/platform/tenants/`: list, summary, create draft, get, edit (draft and live), slug check, test connection, modules (get, save), activate, overview, archive (DELETE) done. Status change (suspend, resume) not built.
+- [~] Screens: institutions list (B2) with row actions (view, edit, delete), wizard steps 1 to 3 (B4), detail overview (B5) with breadcrumb done. Dashboard (B1) and the detail tabs (Modules, Forms, Subscription, Tenant Admins, Database) pending.
+- [x] Every change writes an audit row with `auditService.record`: `tenant.created`, `tenant.updated`, `tenant.modules_updated`, `tenant.activated`, `tenant.archived` (suspend and resume will add theirs)
+- [x] Create API wrapped with `idempotencyService.run`; every route answers unexpected errors with `response.unexpected`
 
 ### 5. File storage service
 **Needs:** 2
@@ -101,13 +101,15 @@ Loose ends to tidy (small, can be done alongside task 2):
 - [x] "Save draft" and `wizard_step` handling (step 2 moves the draft to step 3)
 
 ### 7. Payments
-**Needs:** 5, 6
-- [ ] `applyPayment`: one function that sets `subscriptions.valid_until` to the latest verified `period_to` and the status to active
-- [ ] Record payment (pending or verified), verify, void with a reason (voiding recomputes validity)
-- [ ] Proof upload linked to `payment_entries.proof_file_id`
-- [ ] Rules: `period_to > period_from`, unique reference number among non-void payments, safe to repeat for gateway webhooks
+
+- [x] `applyPayment`: one function that sets `subscriptions.valid_until` to the latest verified `period_to` and the status to active (`lib/payments/`)
+- [x] Record payment (pending or verified at once), verify, void with a reason (voiding recomputes validity)
+- [x] Proof upload linked to `payment_entries.proof_file_id` (sent with the payment as multipart)
+- [x] Rules: `period_to > period_from`, unique reference number among non-void payments, safe to repeat (idempotency key on record)
+- [ ] Safe to repeat for gateway webhooks (the table has `provider` and `provider_ref`; no gateway yet)
 - [ ] Receipt email template (one template per mail, in `lib/services/email/templates/`)
-- [ ] Screens: record payment, payments list, subscription tab (wireframes C4, C9, F1)
+- [x] Screens: record payment, payments list, subscription tab on the detail page (C4, C9, F1 partly: no platform-wide payments list yet)
+- [ ] Payment badge (Paid, Pending, Unpaid) on the institutions list; optional "record first payment" section in wizard step 3
 
 ### 8. Forms (platform side)
 **Needs:** 3, and the tenant schema (step 9) for use

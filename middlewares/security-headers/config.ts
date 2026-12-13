@@ -26,10 +26,11 @@ export const securityConfig: SecurityConfig = {
   },
 
   rules: [
-    // The institution form can carry the logo (up to 2 MB, see utils/file.ts) as multipart.
+    // The institution form can carry the logo (up to 2 MB) and a payment its proof (up to 5 MB, see
+    // utils/file.ts) as multipart. The id in the payment path stops a narrower rule from matching.
     {
       path: "/api/platform/tenants",
-      maxBodyBytes: 3_000_000,
+      maxBodyBytes: 6_000_000,
       contentTypes: ["application/json", "multipart/form-data"],
     },
   ],

@@ -12,6 +12,10 @@ export const TENANT_STATUSES = [
 export const MAX_PAGE_SIZE = 100;
 export const DEFAULT_PAGE_SIZE = 25;
 
+// A query-string field that may be left empty: "" counts as "not set". Shared by the list schemas.
+export const blankAsUndefined = <T extends z.ZodType>(schema: T) =>
+  schema.optional().or(z.literal("").transform(() => undefined));
+
 // Query string of GET /api/platform/tenants. An empty value counts as "not set".
 export const tenantListSchema = z.object({
   search: z
@@ -20,10 +24,7 @@ export const tenantListSchema = z.object({
     .max(100, "Use at most 100 characters.")
     .optional()
     .transform((v) => v || undefined),
-  status: z
-    .enum(TENANT_STATUSES, "Unknown status.")
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
+  status: blankAsUndefined(z.enum(TENANT_STATUSES, "Unknown status.")),
   page: z.coerce
     .number("Page must be a number.")
     .int()
@@ -156,7 +157,7 @@ export type UpdateTenantInput = z.infer<typeof updateTenantSchema>;
 export type CreateTenantBody = z.input<typeof createTenantSchema>;
 export type UpdateTenantBody = z.input<typeof updateTenantSchema>;
 
-const run = <T>(schema: z.ZodType<T>, body: unknown): Parsed<T> => {
+export const run = <T>(schema: z.ZodType<T>, body: unknown): Parsed<T> => {
   const result = schema.safeParse(body);
   if (result.success) return { ok: true, value: result.data };
   const seen = new Set<string>();

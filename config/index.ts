@@ -1,4 +1,5 @@
 import { secretsConfig } from "./secrets.config";
+import { paymentConfig } from "./payment.config";
 import { storageConfig } from "./storage.config";
 import { databaseConfig } from "./database.config";
 import { emailConfig } from "./email.config";
@@ -20,4 +21,5 @@ export const config = {
   network: networkConfig,
   secrets: secretsConfig,
   storage: storageConfig,
+  payment: paymentConfig,
 };

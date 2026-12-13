@@ -1,10 +1,13 @@
 import { config } from "@/config";
 import type { Result } from "@/lib/platform-auth/types";
+import { hasVerifiedPayment, paymentState } from "@/lib/payments";
 import { auditService } from "@/lib/services/audit/audit.service";
 import { dbService, type PlatformDb } from "@/lib/services/db/db.service";
 import { logger } from "@/lib/services/logger/logger.service";
 import { storage } from "@/lib/services/storage/storage.service";
+import { dateAfterDays, isoDay } from "@/utils/date";
 import { encryptSecret } from "@/utils/secret";
+import { likePattern } from "@/utils/text";
 import {
   EXPIRING_DAYS,
   type ConnectionResult,
@@ -23,12 +26,6 @@ import type {
 } from "./validation";
 
 const log = logger.child("tenants");
-
-// Escapes the characters that mean something in a LIKE pattern, so a search for "50%" finds "50%".
-const likePattern = (text: string) => `%${text.replace(/[\%_]/g, "\$&")}%`;
-
-const isoDay = (value: Date | string) =>
-  (typeof value === "string" ? value : value.toISOString()).slice(0, 10);
 
 // One page of institutions with their subscription, number of modules and database health.
 // The relations are read in three extra queries for the ids of this page only (no N+1).
@@ -100,7 +97,7 @@ export const getTenantSummary = async (
   db: PlatformDb = dbService.platform(),
 ): Promise<TenantSummary> => {
   const today = isoDay(new Date());
-  const soon = isoDay(new Date(Date.now() + EXPIRING_DAYS * 86_400_000));
+  const soon = dateAfterDays(EXPIRING_DAYS);
   const { Tenant, Subscription } = db.orm.public;
 
   const [active, onTrial, expiringSoon, expired, suspended] = await Promise.all(
@@ -142,6 +139,7 @@ const MAX_STEP_AFTER_DETAILS = 2; // after step 1 is saved the user opens step 2
 // (still unchecked) and the logo file, if any. Works on any web `Request`, so the routes stay thin.
 export const readTenantInput = async (
   request: Request,
+  fileField = "logo", // the name of the file part (a payment sends its proof as "proof")
 ): Promise<{ fields: unknown; logo: LogoUpload | null }> => {
   if (
     !request.headers
@@ -156,7 +154,7 @@ export const readTenantInput = async (
   const fields: Record<string, string> = {};
   for (const [name, value] of form.entries())
     if (typeof value === "string") fields[name] = value;
-  const file = form.get("logo");
+  const file = form.get(fileField);
   const logo =
     file instanceof File && file.size > 0
       ? { fileName: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }
@@ -194,6 +192,7 @@ const draftOf = (
   city: tenant.city,
   status: tenant.status,
   wizardStep: tenant.wizardStep,
+  paymentRequired: config.payment.requiredToActivate,
   database: database
     ? {
         host: database.host,
@@ -517,10 +516,14 @@ export const getTenantModules = async (
     validFrom: sub ? isoDay(sub.validFrom) : isoDay(new Date()),
     validUntil: sub
       ? isoDay(sub.validUntil)
-      : isoDay(new Date(Date.now() + DEFAULT_VALIDITY_DAYS * 86_400_000)),
+      : dateAfterDays(DEFAULT_VALIDITY_DAYS),
     isTrial: sub?.isTrial ?? false,
     trialEndsAt: sub?.trialEndsAt ? isoDay(sub.trialEndsAt) : null,
     saved: !!sub,
+    payment: {
+      required: config.payment.requiredToActivate,
+      state: (await paymentState(id, db)).state,
+    },
     modules: modules.map((m) => {
       const row = saved.get(m.code);
       return {
@@ -606,10 +609,16 @@ export const saveTenantModules = async (
       : sub && tenant.status !== "draft" && sub.status !== "trial"
         ? sub.status
         : ("active" as const);
+    // With verified payments the dates saved here become the new agreed end date a void returns to.
+    const paid = !!(await tx.orm.public.PaymentEntry.where({
+      tenantId: id,
+      status: "verified",
+    }).first());
     const period = {
       status,
       validFrom: input.validFrom,
       validUntil: input.validUntil,
+      baseValidUntil: paid ? input.validUntil : null,
       isTrial: input.isTrial,
       trialEndsAt: input.isTrial ? (input.trialEndsAt ?? null) : null,
     };
@@ -745,6 +754,8 @@ export const activateTenant = async (
   const problems: string[] = [];
   if (!tenant.name || !tenant.contactEmail)
     problems.push("Complete the institution details.");
+  if (config.payment.requiredToActivate && !(await hasVerifiedPayment(id, db)))
+    problems.push("Record and verify a payment first.");
   if (!setup.saved) problems.push("Save the modules and validity first.");
   else if (!setup.modules.some((m) => m.enabled))
     problems.push("Switch on at least one module.");
@@ -846,22 +857,25 @@ export const getTenantOverview = async (
     db.orm.public;
   const tenant = await Tenant.where({ id }).first();
   if (!tenant) return null;
-  const [sub, database, enabled, total, activity, logo] = await Promise.all([
-    Subscription.where({ tenantId: id }).first(),
-    TenantDatabase.where({ tenantId: id }).first(),
-    TenantModule.where({ tenantId: id, enabled: true }).aggregate((a) => ({
-      n: a.count(),
-    })),
-    Module.where({ isActive: true }).aggregate((a) => ({ n: a.count() })),
-    auditService.list({ tenantId: id, page: 1, pageSize: 5, viewerId }),
-    tenant.logoFileId ? storage.link(tenant.logoFileId, db) : null,
-  ]);
+  const [sub, database, enabled, total, activity, logo, payment] =
+    await Promise.all([
+      Subscription.where({ tenantId: id }).first(),
+      TenantDatabase.where({ tenantId: id }).first(),
+      TenantModule.where({ tenantId: id, enabled: true }).aggregate((a) => ({
+        n: a.count(),
+      })),
+      Module.where({ isActive: true }).aggregate((a) => ({ n: a.count() })),
+      auditService.list({ tenantId: id, page: 1, pageSize: 5, viewerId }),
+      tenant.logoFileId ? storage.link(tenant.logoFileId, db) : null,
+      paymentState(id, db),
+    ]);
   return {
     id: tenant.id,
     name: tenant.name,
     slug: tenant.slug,
     institutionType: tenant.institutionType,
     status: tenant.status,
+    payment,
     statusReason: tenant.statusReason,
     contactEmail: tenant.contactEmail,
     contactPhone: tenant.contactPhone,

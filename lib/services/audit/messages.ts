@@ -13,5 +13,10 @@ export const messageTemplates: Record<string, string> = {
   "tenant.created": "{actor} added the institution {after.name} as a draft.",
   "tenant.activated": "{actor} activated the institution: {changes}.",
   "tenant.archived": "{actor} archived the institution: {changes}.",
+  "payment.recorded":
+    "{actor} recorded a payment of {after.amount} {after.currency} ({after.method}) for {after.periodFrom} to {after.periodTo}.",
+  "payment.updated": "{actor} corrected a payment: {changes}.",
+  "payment.verified": "{actor} verified a payment: {changes}.",
+  "payment.voided": "{actor} voided a payment: {changes}.",
   "tenant.modules_updated": "{actor} set the modules and validity: {changes}.",
 };

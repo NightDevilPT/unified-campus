@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { useBreadcrumbLabel } from "@/components/context/breadcrumb-context";
 import { useTenants } from "@/components/context/tenants-context";
@@ -15,11 +15,18 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import PaymentsTab from "./_components/payments-tab";
 import type { TenantOverview } from "@/lib/tenants/types";
 import { daysLeft, formatDate, percentElapsed } from "@/utils/date";
 import { capitalize } from "@/utils/text";
 
 const LIST = "/platform/institutions";
+const PAYMENT_HINT = {
+  paid: "paid",
+  pending: "payment waiting",
+  unpaid: "no payment yet",
+};
 
 const Stat = ({
   label,
@@ -49,6 +56,8 @@ const Detail = ({ label, children }: { label: string; children: string }) => (
 const Overview = ({ t }: { t: TenantOverview }) => {
   const router = useRouter();
   useBreadcrumbLabel(t.name);
+  const tab =
+    useSearchParams().get("tab") === "payments" ? "payments" : "overview";
   const sub = t.subscription;
   const left = sub ? daysLeft(sub.validUntil) : null;
   const subscriptionLabel = sub
@@ -88,106 +97,133 @@ const Overview = ({ t }: { t: TenantOverview }) => {
           )}
         </div>
 
-        <div className="flex flex-wrap items-start gap-4">
-          <Stat
-            label="Modules on"
-            value={`${t.modulesEnabled} of ${t.modulesTotal}`}
-            hint="Full access for Tenant Admins"
-          />
-          <Stat
-            label="Subscription"
-            value={subscriptionLabel}
-            hint={sub ? `Until ${formatDate(sub.validUntil)}` : "Not set yet"}
-          />
-          <Stat
-            label="Validity"
-            value={
-              left === null ? "-" : left >= 0 ? `${left} days left` : "Ended"
-            }
-            hint={sub ? `From ${formatDate(sub.validFrom)}` : "Not set yet"}
-          />
-          <Stat
-            label="Database"
-            value={t.database ? capitalize(t.database.health) : "None"}
-            hint={t.database?.host ?? "No database set"}
-          />
-        </div>
+        <Tabs defaultValue={tab}>
+          <TabsList variant="line">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="payments">
+              Subscription and payments
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="overview" className="flex flex-col gap-5 pt-4">
+            <div className="flex flex-wrap items-start gap-4">
+              <Stat
+                label="Modules on"
+                value={`${t.modulesEnabled} of ${t.modulesTotal}`}
+                hint="Full access for Tenant Admins"
+              />
+              <Stat
+                label="Subscription"
+                value={subscriptionLabel}
+                hint={
+                  sub
+                    ? `Until ${formatDate(sub.validUntil)}, ${PAYMENT_HINT[t.payment.state]}`
+                    : "Not set yet"
+                }
+              />
+              <Stat
+                label="Validity"
+                value={
+                  left === null
+                    ? "-"
+                    : left >= 0
+                      ? `${left} days left`
+                      : "Ended"
+                }
+                hint={sub ? `From ${formatDate(sub.validFrom)}` : "Not set yet"}
+              />
+              <Stat
+                label="Database"
+                value={t.database ? capitalize(t.database.health) : "None"}
+                hint={t.database?.host ?? "No database set"}
+              />
+            </div>
 
-        <div className="flex flex-wrap items-start gap-4">
-          <Card className="min-w-0 flex-[1_1_300px]">
-            <CardContent className="flex flex-col gap-2">
-              <div className="mb-1 text-base font-bold">
-                Onboarding progress
-              </div>
-              <CheckItem done>Institution created</CheckItem>
-              <CheckItem done={connected}>Database connected</CheckItem>
-              <CheckItem done={t.modulesEnabled > 0}>Modules set</CheckItem>
-              <CheckItem done={t.status === "active"}>
-                Institution active
-              </CheckItem>
-            </CardContent>
-          </Card>
-
-          <Card className="min-w-0 flex-[2_1_380px]">
-            <CardContent className="flex flex-col gap-4">
-              <div className="text-base font-bold">Institution details</div>
-              <div className="flex flex-wrap gap-4">
-                <Detail label="Type">{capitalize(t.institutionType)}</Detail>
-                <Detail label="Slug">{t.slug}</Detail>
-                <Detail label="Created">{formatDate(t.createdAt)}</Detail>
-                <Detail label="Contact email">{t.contactEmail ?? "-"}</Detail>
-                <Detail label="Contact phone">{t.contactPhone ?? "-"}</Detail>
-                <Detail label="City">{t.city ?? "-"}</Detail>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="min-w-0 flex-[1_1_260px]">
-            <CardContent className="flex flex-col gap-2">
-              <div className="mb-1 text-base font-bold">Validity</div>
-              {sub ? (
-                <>
-                  <div className="text-2xl font-bold">
-                    {left! >= 0 ? `${left} days left` : "Ended"}
+            <div className="flex flex-wrap items-start gap-4">
+              <Card className="min-w-0 flex-[1_1_300px]">
+                <CardContent className="flex flex-col gap-2">
+                  <div className="mb-1 text-base font-bold">
+                    Onboarding progress
                   </div>
-                  <Progress
-                    value={percentElapsed(sub.validFrom, sub.validUntil)}
-                  />
-                  <div className="text-[13px] text-muted-foreground">
-                    {left! >= 0
-                      ? `Ends ${formatDate(sub.validUntil)}. Renew before this date to avoid a block.`
-                      : `Ended ${formatDate(sub.validUntil)}.`}
-                  </div>
-                </>
-              ) : (
-                <div className="text-[13px] text-muted-foreground">
-                  The dates are set in step 2 of the setup.
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                  <CheckItem done>Institution created</CheckItem>
+                  <CheckItem done={connected}>Database connected</CheckItem>
+                  <CheckItem done={t.modulesEnabled > 0}>Modules set</CheckItem>
+                  <CheckItem done={t.status === "active"}>
+                    Institution active
+                  </CheckItem>
+                </CardContent>
+              </Card>
 
-        <Card>
-          <CardContent className="flex flex-col">
-            <div className="mb-2 text-base font-bold">Recent activity</div>
-            {t.activity.length ? (
-              t.activity.map((a, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between gap-3 border-t py-2.5"
-                >
-                  <span>{a.message}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {formatDate(a.at)}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <div className="text-muted-foreground">Nothing yet.</div>
-            )}
-          </CardContent>
-        </Card>
+              <Card className="min-w-0 flex-[2_1_380px]">
+                <CardContent className="flex flex-col gap-4">
+                  <div className="text-base font-bold">Institution details</div>
+                  <div className="flex flex-wrap gap-4">
+                    <Detail label="Type">
+                      {capitalize(t.institutionType)}
+                    </Detail>
+                    <Detail label="Slug">{t.slug}</Detail>
+                    <Detail label="Created">{formatDate(t.createdAt)}</Detail>
+                    <Detail label="Contact email">
+                      {t.contactEmail ?? "-"}
+                    </Detail>
+                    <Detail label="Contact phone">
+                      {t.contactPhone ?? "-"}
+                    </Detail>
+                    <Detail label="City">{t.city ?? "-"}</Detail>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="min-w-0 flex-[1_1_260px]">
+                <CardContent className="flex flex-col gap-2">
+                  <div className="mb-1 text-base font-bold">Validity</div>
+                  {sub ? (
+                    <>
+                      <div className="text-2xl font-bold">
+                        {left! >= 0 ? `${left} days left` : "Ended"}
+                      </div>
+                      <Progress
+                        value={percentElapsed(sub.validFrom, sub.validUntil)}
+                      />
+                      <div className="text-[13px] text-muted-foreground">
+                        {left! >= 0
+                          ? `Ends ${formatDate(sub.validUntil)}. Renew before this date to avoid a block.`
+                          : `Ended ${formatDate(sub.validUntil)}.`}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-[13px] text-muted-foreground">
+                      The dates are set in step 2 of the setup.
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardContent className="flex flex-col">
+                <div className="mb-2 text-base font-bold">Recent activity</div>
+                {t.activity.length ? (
+                  t.activity.map((a, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between gap-3 border-t py-2.5"
+                    >
+                      <span>{a.message}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {formatDate(a.at)}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-muted-foreground">Nothing yet.</div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="payments" className="pt-4">
+            <PaymentsTab tenant={t} />
+          </TabsContent>
+        </Tabs>
       </div>
     </>
   );

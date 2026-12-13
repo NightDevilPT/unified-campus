@@ -65,26 +65,45 @@ export class ApiService {
   ): Promise<ApiResponse<T>> {
     const res = await this.send<T>(method, path, body, options);
 
-    // The access token ran out: renew the session once and repeat the call. Only SESSION_EXPIRED
-    // does this; a wrong password or a missing session (plain UNAUTHORIZED) is the caller's to show.
+    // The access token ran out (SESSION_EXPIRED), or it was replaced a moment ago by a call that renewed
+    // the session first (a page that loads sends several calls at once, so the others still carry the
+    // old token: UNAUTHORIZED). Either way: renew the session once and repeat the call. Only when the
+    // renewal fails is the user signed out. A wrong password on a sign-in call stays the caller's to show.
     const { refreshPath, onUnauthorized } = this.config;
-    // No session at all (cookie gone, user removed): nothing to renew, the app sends the user to sign in.
-    if (
-      !res.success &&
-      res.error.code === "UNAUTHORIZED" &&
-      !options.skipRefresh
-    )
-      onUnauthorized?.();
     if (
       res.success ||
-      res.error.code !== "SESSION_EXPIRED" ||
       options.skipRefresh ||
       !refreshPath ||
       path.startsWith(refreshPath)
     )
       return res;
-    if (await this.renew(refreshPath))
-      return this.send<T>(method, path, body, options);
+    const code = res.error.code;
+    const signedIn = !path.includes("/auth/") || path.endsWith("/me"); // not a sign-in call
+    if (code !== "SESSION_EXPIRED" && !(code === "UNAUTHORIZED" && signedIn))
+      return res;
+
+    // The repeated call, when it no longer fails because of the session (success or any other answer).
+    const repeat = async () => {
+      const again = await this.send<T>(method, path, body, options);
+      const stillOut =
+        !again.success &&
+        (again.error.code === "UNAUTHORIZED" ||
+          again.error.code === "SESSION_EXPIRED");
+      return stillOut ? null : again;
+    };
+    // A renewal may be running or just done: the cookie is already new, so the call only needs repeating.
+    if (this.renewing) {
+      await this.renewing;
+      const again = await repeat();
+      if (again) return again;
+    } else if (code === "UNAUTHORIZED") {
+      const again = await repeat();
+      if (again) return again;
+    }
+    if (await this.renew(refreshPath)) {
+      const again = await repeat();
+      if (again) return again;
+    }
     onUnauthorized?.();
     return res;
   }

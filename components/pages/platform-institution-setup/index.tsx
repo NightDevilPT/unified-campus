@@ -13,17 +13,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { TenantDraft } from "@/lib/tenants/types";
 import DetailsStep from "./_components/details-step";
 import ModulesStep from "./_components/modules-step";
+import PaymentStep from "./_components/payment-step";
 import ReviewStep from "./_components/review-step";
 
 const STEPS = [
   "Institution details",
   "Modules and validity",
+  "Payment",
   "Review and activate",
 ];
 const DESCRIPTIONS = [
-  "Step 1 of 3. Basic details and the database connection.",
-  "Step 2 of 3. Switch modules on or off. A module that is on gives the Tenant Admins full access to it.",
-  "Step 3 of 3. Check everything, then choose how to start.",
+  "Step 1 of 4. Basic details and the database connection.",
+  "Step 2 of 4. Switch modules on or off. A module that is on gives the Tenant Admins full access to it.",
+  "Step 3 of 4. Record what the institution paid. A verified payment sets how long access runs.",
+  "Step 4 of 4. Check everything, then choose how to start.",
 ];
 const LIST = "/platform/institutions";
 
@@ -48,6 +51,7 @@ const PlatformInstitutionSetupPage = ({ tenantId }: { tenantId?: string }) => {
       ? Math.min(Math.max(draft.wizardStep, 1), STEPS.length) - 1
       : 0;
   useBreadcrumbLabel(draft ? draft.name : "New institution");
+  const paymentRequired = draft?.paymentRequired ?? false;
   const step = picked ?? (live ? 0 : reached);
 
   const onSaved = (next: TenantDraft) => {
@@ -105,7 +109,7 @@ const PlatformInstitutionSetupPage = ({ tenantId }: { tenantId?: string }) => {
             <Stepper
               steps={steps}
               current={step}
-              reached={reached}
+              reached={Math.max(reached, step)}
               onSelect={setPicked}
             />
             {step === 0 ? (
@@ -122,10 +126,17 @@ const PlatformInstitutionSetupPage = ({ tenantId }: { tenantId?: string }) => {
                 onSaved={onModulesSaved}
                 editing={editing}
               />
+            ) : step === 2 && draft && !editing ? (
+              <PaymentStep
+                draft={draft}
+                required={paymentRequired}
+                onBack={() => setPicked(1)}
+                onNext={() => setPicked(3)}
+              />
             ) : draft && !editing ? (
               <ReviewStep
                 draft={draft}
-                onBack={() => setPicked(1)}
+                onBack={() => setPicked(2)}
                 onEdit={setPicked}
               />
             ) : null}

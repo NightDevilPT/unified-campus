@@ -9,6 +9,7 @@ model Subscription {
   status          subscription_status @default(trial)
   validFrom       Date                @map("valid_from")
   validUntil      Date                @map("valid_until")
+  baseValidUntil  Date?               @map("base_valid_until") // the agreed end date before payments moved it; valid_until returns to it when no verified payment is left
   isTrial         Boolean             @default(false) @map("is_trial")
   trialEndsAt     Date?               @map("trial_ends_at")
   statusChangedAt DateTime            @map("status_changed_at")

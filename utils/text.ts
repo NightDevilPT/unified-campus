@@ -29,3 +29,7 @@ export const joinList = (items: string[]): string =>
 // Escapes text before it is put inside HTML, so user values cannot inject markup.
 export const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+// A LIKE pattern that finds `text` anywhere. The characters that mean something in LIKE (% _ \) are
+// escaped, so a search for "50%" finds "50%".
+export const likePattern = (text: string): string => `%${text.replace(/[\\%_]/g, "\\$&")}%`;

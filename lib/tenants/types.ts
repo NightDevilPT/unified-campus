@@ -1,3 +1,4 @@
+import type { PaymentState } from "@/lib/payments/types";
 // Types of the tenants (institutions) feature. `import type` from the browser too.
 export type TenantStatus =
   "draft" | "provisioning" | "active" | "suspended" | "archived";
@@ -43,7 +44,8 @@ export type TenantDraft = {
   contactPhone: string | null;
   city: string | null;
   status: TenantStatus;
-  wizardStep: number; // the step the user should open next (1 to 3)
+  wizardStep: number; // the step the user should open next (1 to 4)
+  paymentRequired: boolean; // the platform needs a verified payment before activation
   database: {
     host: string | null;
     health: DbHealth;
@@ -70,7 +72,9 @@ export type TenantModulesSetup = {
   isTrial: boolean;
   trialEndsAt: string | null;
   modules: TenantModuleRow[];
-  saved: boolean; // false until step 2 is saved once: the values are then the defaults
+  saved: boolean;
+  // Payment of this institution: `required` is the platform setting (PAYMENT_REQUIRED_TO_ACTIVATE).
+  payment: { required: boolean; state: PaymentState }; // false until step 2 is saved once: the values are then the defaults
 };
 
 // The detail page of one institution (wireframe B5, overview). Never carries the database URL.
@@ -95,6 +99,7 @@ export type TenantOverview = {
     validUntil: string;
     trialEndsAt: string | null;
   } | null;
+  payment: { state: PaymentState; pendingCount: number }; // see lib/payments
   modulesEnabled: number;
   modulesTotal: number;
   activity: { message: string; at: string }[]; // the latest audit rows of this institution

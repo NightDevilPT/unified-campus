@@ -30,3 +30,31 @@ export const percentElapsed = (from: string, until: string): number => {
     Math.max(0, Math.round(((today() - at(from)) / total) * 100)),
   );
 };
+
+// A date (or an ISO text) as "YYYY-MM-DD", the way dates are saved and compared.
+export const isoDay = (value: Date | string): string =>
+  (typeof value === "string" ? value : value.toISOString()).slice(0, 10);
+
+// The day `days` from today as "YYYY-MM-DD".
+export const dateAfterDays = (days: number): string =>
+  isoDay(new Date(Date.now() + days * 86_400_000));
+
+// "13 Dec 2026 by Name" (either part may be missing).
+export const formatDateBy = (
+  iso: string | null,
+  by: string | null,
+): string => [iso ? formatDate(iso) : null, by].filter(Boolean).join(" by ");
+
+// An ISO time as "13 Dec 2026, 14:41" in the viewer's time zone. Empty or invalid input gives "-".
+export const formatDateTime = (value: string | Date | null | undefined): string => {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};

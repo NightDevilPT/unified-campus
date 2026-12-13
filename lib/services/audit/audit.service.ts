@@ -155,7 +155,7 @@ export class AuditService {
   private changeText(changes: AuditChange[]): string {
     const shown = changes
       .slice(0, MAX_SHOWN_CHANGES)
-      .map((c) => `${c.label} from ${formatValue(c.from)} to ${formatValue(c.to)}`);
+      .map((c) => `${c.label} changed from ${formatValue(c.from)} to ${formatValue(c.to)}`);
     const more = changes.length - shown.length;
     return joinList(more > 0 ? [...shown, `${more} more ${more === 1 ? "field" : "fields"}`] : shown);
   }

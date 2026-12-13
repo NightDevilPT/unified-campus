@@ -1,0 +1,62 @@
+[
+  {
+    "id": "column.public.subscriptions.base_valid_until",
+    "label": "Add column \"base_valid_until\" to \"subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "base_valid_until",
+        "table": "subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"base_valid_until\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions",
+          "base_valid_until"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"base_valid_until\" on \"subscriptions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"base_valid_until\"",
+        "sql": "ALTER TABLE \"public\".\"subscriptions\" ADD COLUMN \"base_valid_until\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"base_valid_until\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions",
+          "base_valid_until"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"base_valid_until\" on \"subscriptions\""
+        }
+      },
+      {
+        "description": "verify column \"base_valid_until\" has type \"date\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions",
+          "base_valid_until",
+          "date"
+        ]
+      }
+    ]
+  }
+]

@@ -40,7 +40,7 @@ type Start = (typeof START)[number]["value"];
 type ReviewStepProps = {
   draft: TenantDraft;
   onBack: () => void;
-  onEdit: (step: number) => void; // 0 = details, 1 = modules
+  onEdit: (step: number) => void; // 0 = details, 1 = modules, 2 = payment
 };
 
 // One block of the review: a title with its Edit link, and its content.
@@ -95,7 +95,11 @@ const ReviewForm = ({
   const database = draft.database;
   const connected = database?.health === "connected";
   const modulesDone = setup.saved && enabled.length > 0;
-  const ready = detailsDone && connected && modulesDone;
+  // Payment: when the platform requires one, activation waits for a verified payment (recorded in step 3).
+  const payState = setup.payment.state;
+  const paymentDone = payState === "paid";
+  const paymentOk = !setup.payment.required || paymentDone;
+  const ready = detailsDone && connected && modulesDone && paymentOk;
 
   // The server checks everything again; on success the institution is live and its detail page opens.
   const startNow = async () => {
@@ -244,6 +248,25 @@ const ReviewForm = ({
             <CheckItem done={modulesDone}>
               {modulesDone ? "Modules chosen" : "No modules chosen"}
             </CheckItem>
+            <CheckItem done={paymentDone}>
+              {paymentDone
+                ? "Payment verified"
+                : payState === "pending"
+                  ? "Payment waiting for verification"
+                  : setup.payment.required
+                    ? "Payment needed before activation"
+                    : "No payment yet (optional)"}
+            </CheckItem>
+            {!paymentDone && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={() => onEdit(2)}
+              >
+                Go to payment
+              </Button>
+            )}
             <div className="mt-2 border-t pt-2.5 text-xs text-muted-foreground">
               Activating creates the tables and the default forms. Then add
               Tenant Admins from the institution page.

@@ -40,7 +40,7 @@ export const TENANT_FILTERS: TenantFilters = {
 
 // The institution form is sent as multipart, so it can carry the logo file.
 type WithLogo<B> = B & { logo?: File | null };
-const toForm = (
+export const toForm = (
   body: { logo?: File | null } & Record<
     string,
     string | File | null | undefined
