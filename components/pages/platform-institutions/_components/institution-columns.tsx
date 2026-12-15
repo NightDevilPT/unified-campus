@@ -18,6 +18,12 @@ const SUBSCRIPTION: Record<string, Variant> = {
   suspended: "secondary",
   cancelled: "secondary",
 };
+// Payment of the institution: paid is good, pending waits for a check, unpaid is a gap.
+const PAYMENT: Record<string, Variant> = {
+  paid: "default",
+  pending: "outline",
+  unpaid: "secondary",
+};
 const DATABASE: Record<string, Variant> = {
   connected: "default",
   unreachable: "destructive",
@@ -72,6 +78,13 @@ const institutionColumns: DataColumn<TenantListItem>[] = [
       ) : (
         "-"
       ),
+  },
+  {
+    id: "payment",
+    header: "Payment",
+    cell: (t) => (
+      <Badge variant={PAYMENT[t.payment]}>{capitalize(t.payment)}</Badge>
+    ),
   },
   {
     id: "validUntil",

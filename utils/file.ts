@@ -91,3 +91,15 @@ export const cleanFileName = (name: string): string =>
     .replace(/[\x00-\x1f"]/g, "")
     .trim()
     .slice(0, 120) || "file";
+
+// A size in bytes as "38 GB", "1.5 MB" (1024 steps).
+export const formatBytes = (bytes: number): string => {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i++;
+  }
+  return `${i === 0 || value >= 10 ? Math.round(value) : value.toFixed(1)} ${units[i]}`;
+};

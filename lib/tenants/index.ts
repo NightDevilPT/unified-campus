@@ -1,6 +1,7 @@
 import { config } from "@/config";
 import type { Result } from "@/lib/platform-auth/types";
 import { hasVerifiedPayment, paymentState } from "@/lib/payments";
+import type { PaymentState } from "@/lib/payments/types";
 import { auditService } from "@/lib/services/audit/audit.service";
 import { dbService, type PlatformDb } from "@/lib/services/db/db.service";
 import { logger } from "@/lib/services/logger/logger.service";
@@ -22,6 +23,7 @@ import type {
   CreateTenantInput,
   SaveModulesInput,
   TenantListInput,
+  TenantStatusInput,
   UpdateTenantInput,
 } from "./validation";
 
@@ -49,15 +51,18 @@ export const listTenants = async (
   ]);
 
   const ids = rows.map((r) => r.id);
-  const [subscriptions, modules, databases] = ids.length
+  const [subscriptions, modules, databases, payments] = ids.length
     ? await Promise.all([
         db.orm.public.Subscription.where((r) => r.tenantId.in(ids)).all(),
         db.orm.public.TenantModule.where((r) => r.tenantId.in(ids))
           .where({ enabled: true })
           .all(),
         db.orm.public.TenantDatabase.where((r) => r.tenantId.in(ids)).all(),
+        db.orm.public.PaymentEntry.where((r) => r.tenantId.in(ids))
+          .where((r) => r.status.in(["verified", "pending"]))
+          .all(),
       ])
-    : [[], [], []];
+    : [[], [], [], []];
 
   const logos = await storage.links(
     rows.flatMap((r) => (r.logoFileId ? [r.logoFileId] : [])),
@@ -65,6 +70,11 @@ export const listTenants = async (
   );
   const subscriptionOf = new Map(subscriptions.map((s) => [s.tenantId, s]));
   const databaseOf = new Map(databases.map((d) => [d.tenantId, d]));
+  // paid: a verified payment; pending: only waiting ones; unpaid: none (a void one does not count)
+  const paymentOf = new Map<string, PaymentState>();
+  for (const p of payments)
+    if (p.status === "verified" || !paymentOf.has(p.tenantId))
+      paymentOf.set(p.tenantId, p.status === "verified" ? "paid" : "pending");
   const modulesOf = new Map<string, number>();
   for (const m of modules)
     modulesOf.set(m.tenantId, (modulesOf.get(m.tenantId) ?? 0) + 1);
@@ -85,6 +95,7 @@ export const listTenants = async (
           }
         : null,
       modulesEnabled: modulesOf.get(row.id) ?? 0,
+      payment: paymentOf.get(row.id) ?? "unpaid",
       databaseHealth: databaseOf.get(row.id)?.health ?? null,
       logoUrl: (row.logoFileId && logos.get(row.logoFileId)) || null,
     };
@@ -947,4 +958,83 @@ export const archiveTenant = async (
   });
   log.info("institution archived", { tenantId: id, was: tenant.status });
   return { ok: true, data: { id } };
+};
+
+// Suspend an active institution or resume a suspended one. A suspended institution is blocked at the
+// first request gate; its subscription is marked suspended too, and on resume it goes back to what its
+// dates say (trial, active, or expired when the end date has passed). Safe to repeat.
+export const setTenantStatus = async (
+  id: string,
+  { action, reason }: TenantStatusInput,
+  actor: Actor,
+  request: Req,
+  db: PlatformDb = dbService.platform(),
+): Promise<Result<{ id: string; status: "active" | "suspended" }>> => {
+  const tenant = await db.orm.public.Tenant.where({ id }).first();
+  if (!tenant) return { ok: false, error: { code: "NOT_FOUND" } };
+  const target = action === "suspend" ? "suspended" : "active";
+  if (tenant.status === target)
+    return { ok: true, data: { id, status: target } };
+  if (tenant.status !== (action === "suspend" ? "active" : "suspended"))
+    return {
+      ok: false,
+      error: {
+        code: "CONFLICT",
+        message:
+          action === "suspend"
+            ? "Only an active institution can be suspended."
+            : "Only a suspended institution can be resumed.",
+      },
+    };
+
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    const { Tenant, Subscription } = tx.orm.public;
+    await Tenant.where({ id }).updateAll(
+      action === "suspend"
+        ? {
+            status: "suspended",
+            statusReason: reason ?? null,
+            suspendedAt: now,
+          }
+        : { status: "active", statusReason: null, suspendedAt: null },
+    );
+    const sub = await Subscription.where({ tenantId: id }).first();
+    // A cancelled subscription stays cancelled; on resume only one this suspended is moved back.
+    if (
+      sub &&
+      (action === "suspend"
+        ? sub.status !== "cancelled"
+        : sub.status === "suspended")
+    ) {
+      const status =
+        action === "suspend"
+          ? "suspended"
+          : isoDay(sub.validUntil) < isoDay(now)
+            ? "expired"
+            : sub.isTrial
+              ? "trial"
+              : "active";
+      if (status !== sub.status)
+        await Subscription.where({ tenantId: id }).updateAll({
+          status,
+          statusChangedAt: now,
+        });
+    }
+    await auditService.record(
+      {
+        action: action === "suspend" ? "tenant.suspended" : "tenant.resumed",
+        actorId: actor.id,
+        tenantId: id,
+        entity: "tenant",
+        entityId: id,
+        before: { status: tenant.status, reason: tenant.statusReason },
+        after: { status: target, reason: reason ?? null },
+        request,
+      },
+      tx,
+    );
+  });
+  log.info("institution status changed", { tenantId: id, to: target });
+  return { ok: true, data: { id, status: target } };
 };

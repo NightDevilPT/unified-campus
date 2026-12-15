@@ -20,6 +20,7 @@ export type TenantListItem = {
     validUntil: string;
   } | null; // validUntil is YYYY-MM-DD
   modulesEnabled: number;
+  payment: PaymentState; // paid, pending or unpaid (see lib/payments)
   databaseHealth: DbHealth | null;
   logoUrl: string | null; // a signed link that works for a few minutes
 };

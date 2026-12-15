@@ -47,3 +47,5 @@ next-env.d.ts
 .cursor
 .agents
 .devin
+# graphify working files (only ai-context/knowledge-graph.json is committed)
+graphify-out/

@@ -106,7 +106,7 @@ export const databaseUrlSchema = z
     }
   }, "The URL is not valid. Use postgresql://user:password@host:5432/database");
 
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z
     .string()
     .trim()
@@ -268,3 +268,22 @@ export type ActivateTenantBody = z.input<typeof activateTenantSchema>;
 
 export const parseActivateTenant = (body: unknown) =>
   run(activateTenantSchema, body);
+
+// Suspend (with the reason, shown to the Super Admin) or resume an institution.
+export const tenantStatusSchema = z
+  .object({
+    action: z.enum(["suspend", "resume"], "Choose suspend or resume."),
+    reason: optionalText(200),
+  })
+  .superRefine((v, ctx) => {
+    if (v.action === "suspend" && (v.reason?.length ?? 0) < 3)
+      ctx.addIssue({
+        code: "custom",
+        path: ["reason"],
+        message: "Say why it is suspended (at least 3 characters).",
+      });
+  });
+export type TenantStatusInput = z.infer<typeof tenantStatusSchema>;
+export type TenantStatusBody = z.input<typeof tenantStatusSchema>;
+export const parseTenantStatus = (body: unknown) =>
+  run(tenantStatusSchema, body);

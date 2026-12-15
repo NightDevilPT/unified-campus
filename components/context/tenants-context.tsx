@@ -15,6 +15,7 @@ import type {
   ActivateTenantBody,
   CreateTenantBody,
   SaveModulesBody,
+  TenantStatusBody,
   UpdateTenantBody,
 } from "@/lib/tenants/validation";
 
@@ -65,6 +66,16 @@ const actions = {
     api.patch<TenantDraft>(`${TENANTS}/${input.id}`, toForm(input.body), {
       signal,
     }),
+  // Suspend an active institution (with a reason) or resume a suspended one.
+  setStatus: (
+    input: { id: string; body: TenantStatusBody },
+    signal: AbortSignal,
+  ) =>
+    api.post<{ id: string; status: "active" | "suspended" }>(
+      `${TENANTS}/${input.id}/status`,
+      input.body,
+      { signal },
+    ),
   // "Delete" archives the institution.
   remove: (id: string, signal: AbortSignal) =>
     api.delete<{ id: string }>(`${TENANTS}/${id}`, { signal }),

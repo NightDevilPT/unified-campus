@@ -40,13 +40,13 @@ export const dateAfterDays = (days: number): string =>
   isoDay(new Date(Date.now() + days * 86_400_000));
 
 // "13 Dec 2026 by Name" (either part may be missing).
-export const formatDateBy = (
-  iso: string | null,
-  by: string | null,
-): string => [iso ? formatDate(iso) : null, by].filter(Boolean).join(" by ");
+export const formatDateBy = (iso: string | null, by: string | null): string =>
+  [iso ? formatDate(iso) : null, by].filter(Boolean).join(" by ");
 
 // An ISO time as "13 Dec 2026, 14:41" in the viewer's time zone. Empty or invalid input gives "-".
-export const formatDateTime = (value: string | Date | null | undefined): string => {
+export const formatDateTime = (
+  value: string | Date | null | undefined,
+): string => {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
@@ -57,4 +57,18 @@ export const formatDateTime = (value: string | Date | null | undefined): string 
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+// "Today", "Yesterday", "3 days ago", or the date once it is a week old.
+export const relativeDay = (value: string | Date): string => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  const days = Math.round(
+    (today() -
+      new Date(date.toLocaleDateString("en-CA") + "T00:00:00").getTime()) /
+      DAY,
+  );
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return days < 7 ? `${days} days ago` : formatDate(date);
 };

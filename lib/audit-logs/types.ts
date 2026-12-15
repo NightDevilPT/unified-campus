@@ -13,4 +13,4 @@ export type AuditLogRow = {
 };
 
 // The areas the filter offers (the part of the action before the dot).
-export const AUDIT_MODULES = ["auth", "tenant", "payment"] as const;
+export const AUDIT_MODULES = ["auth", "tenant", "payment", "admin"] as const;

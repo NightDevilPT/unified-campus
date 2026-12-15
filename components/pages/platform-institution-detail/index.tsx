@@ -55,6 +55,7 @@ const Detail = ({ label, children }: { label: string; children: string }) => (
 
 const Overview = ({ t }: { t: TenantOverview }) => {
   const router = useRouter();
+  const { overview } = useTenants();
   useBreadcrumbLabel(t.name);
   const tab =
     useSearchParams().get("tab") === "payments" ? "payments" : "overview";
@@ -77,6 +78,7 @@ const Overview = ({ t }: { t: TenantOverview }) => {
             hideView
             tenant={t}
             onDeleted={() => router.push(LIST)}
+            onChanged={() => void overview.run(t.id)}
           />
         }
       />

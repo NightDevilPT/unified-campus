@@ -80,8 +80,8 @@ Loose ends to tidy (small, can be done alongside task 2):
 - [x] Slug rules: lowercase, URL-safe, 3 to 40 characters, not reserved (`super-admin`, `api`, `login`, `tenant`, ...), cannot change after creation
 - [x] Database URL step: encrypt and store in `tenant_databases`, health check, replace URL (never return it)
 - [x] Connection test function (`dbService.testConnection`, used by the wizard and later the daily job)
-- [~] APIs in `app/api/platform/tenants/`: list, summary, create draft, get, edit (draft and live), slug check, test connection, modules (get, save), activate, overview, archive (DELETE) done. Status change (suspend, resume) not built.
-- [~] Screens: institutions list (B2) with row actions (view, edit, delete), wizard steps 1 to 3 (B4), detail overview (B5) with breadcrumb done. Dashboard (B1) and the detail tabs (Modules, Forms, Subscription, Tenant Admins, Database) pending.
+- [~] APIs in `app/api/platform/tenants/`: list, summary, create draft, get, edit (draft and live), slug check, test connection, modules (get, save), activate, overview, archive (DELETE) and status change (suspend, resume: `POST .../status`) done.
+- [~] Screens: institutions list (B2) with row actions (view, edit, delete), wizard steps 1 to 3 (B4), detail overview (B5) with breadcrumb, Dashboard (B1) and payment badge done. The detail tabs (Modules, Forms, Tenant Admins, Database) pending.
 - [x] Every change writes an audit row with `auditService.record`: `tenant.created`, `tenant.updated`, `tenant.modules_updated`, `tenant.activated`, `tenant.archived` (suspend and resume will add theirs)
 - [x] Create API wrapped with `idempotencyService.run`; every route answers unexpected errors with `response.unexpected`
 
@@ -109,7 +109,7 @@ Loose ends to tidy (small, can be done alongside task 2):
 - [ ] Safe to repeat for gateway webhooks (the table has `provider` and `provider_ref`; no gateway yet)
 - [ ] Receipt email template (one template per mail, in `lib/services/email/templates/`)
 - [x] Screens: record payment, payments list, subscription tab on the detail page (C4, C9, F1 partly: no platform-wide payments list yet)
-- [ ] Payment badge (Paid, Pending, Unpaid) on the institutions list; optional "record first payment" section in wizard step 3
+- [x] Payment badge (Paid, Pending, Unpaid) on the institutions list (the "record first payment" section is the wizard Payment step)
 
 ### 8. Forms (platform side)
 **Needs:** 3, and the tenant schema (step 9) for use
@@ -185,7 +185,8 @@ Loose ends to tidy (small, can be done alongside task 2):
 - [ ] Database health and `migration_version` check; "behind latest" on the Databases screen
 - [ ] Release job: run tenant migrations on every active institution, a few at a time, retry failures
 - [x] Permission catalog screen (D2): `GET /api/platform/permission-catalog` and `/platform/permissions` (levels are defined in `lib/permissions`)
-- [ ] Platform admins screen (D3), Audit log screen (F4)
+- [x] Platform admins screen (D3): list, add with invite email, disable/enable, reset password, resend invite, last-active-admin rule, audited
+- [x] Audit log screen (F4)
 - [ ] Retention for usage snapshots (90 days daily, then monthly)
 - [ ] Delete expired `idempotency_keys` rows (after `expires_at`)
 

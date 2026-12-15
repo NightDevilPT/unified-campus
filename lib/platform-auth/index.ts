@@ -6,6 +6,7 @@ import { jwtService } from "@/lib/services/jwt/jwt.service";
 import { logger } from "@/lib/services/logger/logger.service";
 import { emailService } from "@/lib/services/email/email.service";
 import { otpTemplate } from "@/lib/services/email/templates/otp.template";
+import { adminInviteTemplate } from "@/lib/services/email/templates/admin-invite.template";
 import { resetPasswordTemplate } from "@/lib/services/email/templates/reset-password.template";
 import { redisService } from "@/lib/services/redis/redis.service";
 import { clientIp } from "@/utils/ip";
@@ -214,7 +215,10 @@ export const revokeSession = async (
 };
 
 // Ends every open session of a user (password change, sign out everywhere).
-const revokeAllSessions = async (db: Db, userId: string): Promise<void> => {
+export const revokeAllSessions = async (
+  db: Db,
+  userId: string,
+): Promise<void> => {
   await db.orm.public.AuthToken.where({ userId })
     .where((r) => r.revokedAt.isNull())
     .updateAll({ revokedAt: new Date() });
@@ -493,6 +497,23 @@ export const signInWithOtp = async (
   return completeSignIn(user, ctx, "otp");
 };
 
+// Stores a one-time link token for this user (a new link replaces the old one) and returns the link.
+// Only the hash of the token is kept.
+const createResetLink = async (userId: string): Promise<string> => {
+  const token = randomBytes(32).toString("hex"); // only its hash is stored
+  const hash = sha256Hex(token);
+  const older = await redisService.get<string>(resetOfKey(userId));
+  if (older) await redisService.del(resetKey(older)); // a new link replaces the old one
+  await redisService.set(resetKey(hash), userId, {
+    ttlSec: resetMinutes * 60,
+  });
+  await redisService.set(resetOfKey(userId), hash, {
+    ttlSec: resetMinutes * 60,
+  });
+
+  return `${config.email.appUrl}${resetPasswordPath}?token=${token}`;
+};
+
 // Emails a one-time link to set a new password. Same quiet answer as requestOtp.
 export const forgotPassword = async (
   { email }: EmailInput,
@@ -506,18 +527,7 @@ export const forgotPassword = async (
   if ((await redisService.incr(resendKey("reset", user.id), resendSeconds)) > 1)
     return;
 
-  const token = randomBytes(32).toString("hex"); // only its hash is stored
-  const hash = sha256Hex(token);
-  const older = await redisService.get<string>(resetOfKey(user.id));
-  if (older) await redisService.del(resetKey(older)); // a new link replaces the old one
-  await redisService.set(resetKey(hash), user.id, {
-    ttlSec: resetMinutes * 60,
-  });
-  await redisService.set(resetOfKey(user.id), hash, {
-    ttlSec: resetMinutes * 60,
-  });
-
-  const link = `${config.email.appUrl}${resetPasswordPath}?token=${token}`;
+  const link = await createResetLink(user.id);
   try {
     await emailService.send({
       to: user.email,
@@ -543,6 +553,43 @@ export const forgotPassword = async (
   });
 };
 
+// Emails a password link to a platform admin on request of another admin: "invite" for a person who has not
+// set a password yet, "reset" for an active one. Not throttled (an admin asked for it). Answers whether the
+// mail went out; a failure is logged.
+export const sendPasswordLink = async (
+  user: { id: string; email: string; fullName: string },
+  kind: "invite" | "reset",
+  invitedBy: string | null,
+): Promise<boolean> => {
+  const link = await createResetLink(user.id);
+  try {
+    await emailService.send({
+      to: user.email,
+      ...(kind === "invite"
+        ? adminInviteTemplate({
+            name: user.fullName,
+            link,
+            minutes: resetMinutes,
+            invitedBy,
+          })
+        : resetPasswordTemplate({
+            name: user.fullName,
+            link,
+            minutes: resetMinutes,
+          })),
+    });
+    log.info("password link sent", { userId: user.id, kind });
+    return true;
+  } catch (err) {
+    log.error("password link mail failed", {
+      userId: user.id,
+      kind,
+      error: err instanceof Error ? err.message : err,
+    });
+    return false;
+  }
+};
+
 // Sets the new password from the emailed link. The link works once. Every session ends and the account
 // is unlocked; the user then signs in with the new password.
 export const resetPassword = async (
@@ -554,7 +601,8 @@ export const resetPassword = async (
   const user = userId
     ? await dbService.platform().orm.public.PlatformUser.first({ id: userId })
     : null;
-  if (!user || user.status !== "active") {
+  // An invited admin sets the first password through the same link and becomes active.
+  if (!user || (user.status !== "active" && user.status !== "invited")) {
     log.warn("password reset with an invalid or used link");
     return {
       ok: false,
@@ -569,6 +617,7 @@ export const resetPassword = async (
   await dbService.platform().transaction(async (tx) => {
     await tx.orm.public.PlatformUser.where({ id: user.id }).updateAll({
       passwordHash,
+      status: "active",
       mustChangePassword: false,
       sessionVersion: user.sessionVersion + 1,
       failedAttempts: 0,
