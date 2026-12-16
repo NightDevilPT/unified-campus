@@ -26,11 +26,12 @@ export class DbService {
     return (this.platformClient ??= g.platformDb ??= createPlatformDb());
   }
 
-  // Checks that a database URL answers (connect and run `select 1`). Used by the wizard and the
-  // daily health job. The URL is a secret: it is never logged and never part of the error text.
-  async testConnection(
+  // Connects to an institution's database, runs `work` and closes the connection. The URL is a secret: it
+  // is never logged and never part of the error text (a short readable reason is returned instead).
+  private async withClient<T>(
     url: string,
-  ): Promise<{ ok: true } | { ok: false; error: string }> {
+    work: (client: pg.Client) => Promise<T>,
+  ): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
     const client = new pg.Client({
       connectionString: url,
       connectionTimeoutMillis: config.database.connectTimeoutMs,
@@ -38,8 +39,7 @@ export class DbService {
     client.on("error", () => undefined); // a dropped idle connection must not crash the process
     try {
       await client.connect();
-      await client.query("select 1");
-      return { ok: true };
+      return { ok: true, value: await work(client) };
     } catch (err) {
       const code = (err as { code?: string }).code ?? "";
       const text = err instanceof Error ? err.message : "";
@@ -64,6 +64,44 @@ export class DbService {
       return { ok: false, error };
     } finally {
       await client.end().catch(() => undefined);
+    }
+  }
+
+  // Checks that a database URL answers (connect and run `select 1`). Used by the wizard and the
+  // daily health job.
+  async testConnection(
+    url: string,
+  ): Promise<{ ok: true } | { ok: false; error: string }> {
+    const result = await this.withClient(url, (c) => c.query("select 1"));
+    return result.ok ? { ok: true } : result;
+  }
+
+  // The size of the connected database in bytes (also proves the connection works).
+  async databaseSize(
+    url: string,
+  ): Promise<{ ok: true; bytes: number } | { ok: false; error: string }> {
+    const result = await this.withClient(url, async (c) => {
+      const res = await c.query<{ size: string }>(
+        "select pg_database_size(current_database()) as size",
+      );
+      return Number(res.rows[0]?.size ?? 0);
+    });
+    return result.ok ? { ok: true, bytes: result.value } : result;
+  }
+
+  // The same database? Two institutions must never share one. Compares host, port and database name.
+  sameDatabase(a: string, b: string): boolean {
+    try {
+      const x = new URL(a);
+      const y = new URL(b);
+      const port = (u: URL) => u.port || "5432";
+      return (
+        x.hostname.toLowerCase() === y.hostname.toLowerCase() &&
+        port(x) === port(y) &&
+        x.pathname === y.pathname
+      );
+    } catch {
+      return false;
     }
   }
 

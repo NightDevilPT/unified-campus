@@ -8,17 +8,22 @@ export const messageTemplates: Record<string, string> = {
   "auth.sign_out": "{actor} signed out.",
   "auth.failed_sign_in": "A sign-in attempt failed for {after.email}.",
   "auth.locked": "The account was locked after repeated failed sign-ins.",
-  "auth.password_reset_requested": "A password reset link was sent to {after.email}.",
+  "auth.password_reset_requested":
+    "A password reset link was sent to {after.email}.",
   "auth.password_reset": "{actor} reset the password with an emailed link.",
   "tenant.created": "{actor} added the institution {after.name} as a draft.",
   "tenant.activated": "{actor} activated the institution: {changes}.",
   "tenant.suspended": "{actor} suspended the institution: {changes}.",
   "tenant.resumed": "{actor} resumed the institution: {changes}.",
   "tenant.archived": "{actor} archived the institution: {changes}.",
-  "admin.created": "{actor} added the platform admin {after.fullName} ({after.email}).",
+  "tenant.database_replaced":
+    "{actor} replaced the database of {after.name}: {changes}.",
+  "admin.created":
+    "{actor} added the platform admin {after.fullName} ({after.email}).",
   "admin.disabled": "{actor} disabled the platform admin {after.email}.",
   "admin.enabled": "{actor} enabled the platform admin {after.email}.",
-  "admin.password_reset_sent": "{actor} sent a password reset link to {after.email}.",
+  "admin.password_reset_sent":
+    "{actor} sent a password reset link to {after.email}.",
   "admin.invite_resent": "{actor} sent the invite again to {after.email}.",
   "payment.recorded":
     "{actor} recorded a payment of {after.amount} {after.currency} ({after.method}) for {after.periodFrom} to {after.periodTo}.",

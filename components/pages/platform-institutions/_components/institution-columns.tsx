@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DbHealthBadge from "@/components/shared/db-health-badge";
 import InstitutionActions from "@/components/shared/institution-actions";
 import InstitutionAvatar from "@/components/shared/institution-avatar";
 import InstitutionStatusBadge from "@/components/shared/institution-status-badge";
@@ -23,11 +24,6 @@ const PAYMENT: Record<string, Variant> = {
   paid: "default",
   pending: "outline",
   unpaid: "secondary",
-};
-const DATABASE: Record<string, Variant> = {
-  connected: "default",
-  unreachable: "destructive",
-  unknown: "outline",
 };
 
 // Columns of the institutions table (wireframe B2). Each cell is its own small piece of UI.
@@ -100,13 +96,7 @@ const institutionColumns: DataColumn<TenantListItem>[] = [
     id: "database",
     header: "Database",
     cell: (t) =>
-      t.databaseHealth ? (
-        <Badge variant={DATABASE[t.databaseHealth]}>
-          {capitalize(t.databaseHealth)}
-        </Badge>
-      ) : (
-        "-"
-      ),
+      t.databaseHealth ? <DbHealthBadge health={t.databaseHealth} /> : "-",
   },
   {
     id: "actions",

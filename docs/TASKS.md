@@ -185,6 +185,7 @@ Loose ends to tidy (small, can be done alongside task 2):
 - [ ] Database health and `migration_version` check; "behind latest" on the Databases screen
 - [ ] Release job: run tenant migrations on every active institution, a few at a time, retry failures
 - [x] Permission catalog screen (D2): `GET /api/platform/permission-catalog` and `/platform/permissions` (levels are defined in `lib/permissions`)
+- [x] Database configuration screens (list, institution database page, measure, replace URL). Pending: migration version and student/staff counts (need the institution's tables), daily measuring job (Phase 3), "move data" tool
 - [x] Module management screen (C1): institution picker + shared modules form
 - [x] Platform admins screen (D3): list, add with invite email, disable/enable, reset password, resend invite, last-active-admin rule, audited
 - [x] Audit log screen (F4)
