@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTenants } from "@/components/context/tenants-context";
+import DatePicker from "@/components/shared/date-picker";
 import FormField from "@/components/shared/form-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -24,7 +25,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { TenantDraft, TenantModulesSetup } from "@/lib/tenants/types";
+import type { TenantModulesSetup } from "@/lib/tenants/types";
+import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/date";
 
 const FORM_ID = "institution-modules";
@@ -34,7 +36,7 @@ const TRIAL = [
 ];
 
 type ModulesStepProps = {
-  draft: TenantDraft;
+  draft: { id: string }; // the institution (a draft in the wizard, a live one on the module page)
   onBack: () => void;
   onSaved: () => void;
   editing?: boolean; // a live institution: Cancel goes back to it and the button says Save changes
@@ -63,8 +65,12 @@ const ModulesForm = ({
     })),
   );
 
-  const change = (index: number, patch: Partial<Row>) =>
+  const change = (index: number, patch: Partial<Row>) => {
+    if (save.isSuccess) save.reset(); // the "Saved" note is about the earlier state
     setRows((all) => all.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  };
+  // A live institution that has paid: its dates come from the payments (the server refuses a change too).
+  const locked = editing && setup.payment.state === "paid";
   const on = rows.filter((r) => r.enabled).length;
 
   const submit = async (e: FormEvent) => {
@@ -106,86 +112,121 @@ const ModulesForm = ({
             <div>
               <div className="text-base font-bold">Validity</div>
               <div className="mt-0.5 text-muted-foreground">
-                Every module follows these dates unless you set a shorter date.
+                {locked
+                  ? "Every module follows these dates."
+                  : "Every module follows these dates unless you set a shorter date."}
               </div>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-              <FormField name="validFrom" label="Valid from" error={save.error}>
-                {(c) => (
-                  <Input
-                    {...c}
-                    type="date"
-                    value={validFrom}
-                    onChange={(e) => setValidFrom(e.target.value)}
-                  />
-                )}
-              </FormField>
-              <FormField
-                name="validUntil"
-                label="Valid until"
-                error={save.error}
-              >
-                {(c) => (
-                  <Input
-                    {...c}
-                    type="date"
-                    value={validUntil}
-                    onChange={(e) => setValidUntil(e.target.value)}
-                  />
-                )}
-              </FormField>
-              <FormField
-                name="isTrial"
-                label="Start as trial"
-                error={save.error}
-                description="A trial has its own end date."
-              >
-                {(c) => (
-                  <Select
-                    value={isTrial ? "yes" : "no"}
-                    onValueChange={(v) => v && setIsTrial(v === "yes")}
-                    items={TRIAL}
+            {locked ? (
+              <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 text-sm">
+                <div className="flex flex-wrap gap-x-10 gap-y-2">
+                  <div>
+                    <div className="text-xs text-muted-foreground">
+                      Valid from
+                    </div>
+                    <div className="font-semibold">{formatDate(validFrom)}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">
+                      Valid until
+                    </div>
+                    <div className="font-semibold">
+                      {formatDate(validUntil)}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-muted-foreground">
+                  The dates follow the payments, so they cannot be changed here.
+                  To extend access,{" "}
+                  <Link
+                    href={`/platform/institutions/${draft.id}?tab=payments`}
+                    className="font-medium text-foreground underline"
                   >
-                    <SelectTrigger
-                      id={c.id}
-                      className="w-full"
-                      aria-invalid={c["aria-invalid"]}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TRIAL.map((t) => (
-                        <SelectItem
-                          key={t.value}
-                          value={t.value}
-                          disabled={t.value === "yes"}
-                        >
-                          {t.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </FormField>
-              {isTrial && (
+                    record a payment
+                  </Link>
+                  .
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
                 <FormField
-                  name="trialEndsAt"
-                  label="Trial ends on"
+                  name="validFrom"
+                  label="Valid from"
                   error={save.error}
                 >
                   {(c) => (
-                    <Input
+                    <DatePicker
                       {...c}
-                      type="date"
-                      value={trialEndsAt}
-                      min={validFrom}
-                      max={validUntil}
-                      onChange={(e) => setTrialEndsAt(e.target.value)}
+                      value={validFrom}
+                      onChange={setValidFrom}
                     />
                   )}
                 </FormField>
-              )}
-            </div>
+                <FormField
+                  name="validUntil"
+                  label="Valid until"
+                  error={save.error}
+                >
+                  {(c) => (
+                    <DatePicker
+                      {...c}
+                      value={validUntil}
+                      onChange={setValidUntil}
+                    />
+                  )}
+                </FormField>
+                <FormField
+                  name="isTrial"
+                  label="Start as trial"
+                  error={save.error}
+                  description="A trial has its own end date."
+                >
+                  {(c) => (
+                    <Select
+                      value={isTrial ? "yes" : "no"}
+                      onValueChange={(v) => v && setIsTrial(v === "yes")}
+                      items={TRIAL}
+                    >
+                      <SelectTrigger
+                        id={c.id}
+                        className="w-full"
+                        aria-invalid={c["aria-invalid"]}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TRIAL.map((t) => (
+                          <SelectItem
+                            key={t.value}
+                            value={t.value}
+                            disabled={t.value === "yes"}
+                          >
+                            {t.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </FormField>
+                {isTrial && (
+                  <FormField
+                    name="trialEndsAt"
+                    label="Trial ends on"
+                    error={save.error}
+                  >
+                    {(c) => (
+                      <DatePicker
+                        {...c}
+                        value={trialEndsAt}
+                        min={validFrom}
+                        max={validUntil}
+                        onChange={setTrialEndsAt}
+                      />
+                    )}
+                  </FormField>
+                )}
+              </div>
+            )}
 
             <div>
               <div className="text-base font-bold">Modules</div>
@@ -232,24 +273,25 @@ const ModulesForm = ({
                         <TableCell>
                           {row.enabled ? (
                             <div className="flex flex-col gap-1">
-                              <Input
-                                type="date"
-                                className="h-8 w-40"
-                                aria-label={`${m.name} valid until`}
-                                aria-invalid={!!rowError}
-                                value={row.override ?? validUntil}
-                                min={validFrom}
-                                max={validUntil}
-                                onChange={(e) =>
-                                  change(i, {
-                                    override:
-                                      e.target.value &&
-                                      e.target.value < validUntil
-                                        ? e.target.value
-                                        : null,
-                                  })
-                                }
-                              />
+                              {locked ? (
+                                <span>
+                                  {formatDate(row.override ?? validUntil)}
+                                </span>
+                              ) : (
+                                <DatePicker
+                                  className="h-8 w-40"
+                                  aria-label={`${m.name} valid until`}
+                                  aria-invalid={!!rowError}
+                                  value={row.override ?? validUntil}
+                                  min={validFrom}
+                                  max={validUntil}
+                                  onChange={(v) =>
+                                    change(i, {
+                                      override: v && v < validUntil ? v : null,
+                                    })
+                                  }
+                                />
+                              )}
                               {row.override && (
                                 <span className="text-xs text-muted-foreground">
                                   Shorter than the institution
@@ -324,10 +366,18 @@ const ModulesForm = ({
           {editing ? "Cancel" : "Back"}
         </Button>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">
-            {editing
-              ? "Changes apply when saved."
-              : "Saved automatically at every step."}
+          <span
+            className={cn(
+              "text-xs text-muted-foreground",
+              save.isSuccess &&
+                "font-medium text-green-600 dark:text-green-500",
+            )}
+          >
+            {save.isSuccess && editing
+              ? "Saved. The modules are updated."
+              : editing
+                ? "Changes apply when saved."
+                : "Saved automatically at every step."}
           </span>
           <Button type="submit" form={FORM_ID} disabled={save.isPending}>
             {save.isPending
@@ -342,7 +392,7 @@ const ModulesForm = ({
   );
 };
 
-// Step 2 of 3 (wireframe B4, modules): loads the saved values of this draft, then shows the form.
+// Step 2 of 3 of the setup wizard and the Module management page (wireframes B4 and Module management): loads the saved values of this draft, then shows the form.
 const ModulesStep = (props: ModulesStepProps) => {
   const { modules } = useTenants();
   const { run } = modules;

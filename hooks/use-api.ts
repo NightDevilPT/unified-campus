@@ -328,3 +328,30 @@ export const useApiResource = <
     actions: builtActions,
   };
 };
+
+// The text of a list's search box. The server is asked 300 ms after the last key, not on every key.
+//
+//   const search = useListSearch(list);
+//   <SearchInput value={search.text} onChange={(e) => search.setText(e.target.value)} />
+//   search.clear()  // empties the box and resets every filter
+export const useListSearch = (
+  list: {
+    filters: { search: string };
+    setFilters: (patch: { search: string }) => void;
+    resetFilters: () => void;
+  },
+  delay = 300,
+) => {
+  const [text, setText] = useState(list.filters.search);
+  const { setFilters } = list;
+  useEffect(() => {
+    if (text.trim() === list.filters.search) return;
+    const timer = setTimeout(() => setFilters({ search: text.trim() }), delay);
+    return () => clearTimeout(timer);
+  }, [text, list.filters.search, setFilters, delay]);
+  const clear = () => {
+    setText("");
+    list.resetFilters();
+  };
+  return { text, setText, clear };
+};

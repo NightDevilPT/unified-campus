@@ -9,7 +9,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import PageHeader from "@/components/layout/page-header";
 import DataTable from "@/components/shared/data-table";
 import SearchInput from "@/components/shared/search-input";
@@ -17,7 +17,12 @@ import StatusPage from "@/components/shared/status-page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useApi, useApiResource, type ListFilters } from "@/hooks/use-api";
+import {
+  useApi,
+  useApiResource,
+  type ListFilters,
+  useListSearch,
+} from "@/hooks/use-api";
 import type {
   PaymentResult,
   PaymentsSummary,
@@ -121,7 +126,6 @@ const Cards = ({ summary }: { summary: PaymentsSummary | null }) => {
 // Two reads and one action, so no context (rule 9): the page uses the hooks directly.
 const PlatformPaymentsPage = () => {
   const [picking, setPicking] = useState(false);
-  const [text, setText] = useState("");
   const list = useApiResource<
     PlatformPaymentRow,
     PaymentFilters,
@@ -138,13 +142,7 @@ const PlatformPaymentsPage = () => {
     { immediate: true },
   );
 
-  // Search the server 300 ms after the last key, not on every key.
-  const { setFilters } = list;
-  useEffect(() => {
-    if (text.trim() === list.filters.search) return;
-    const timer = setTimeout(() => setFilters({ search: text.trim() }), 300);
-    return () => clearTimeout(timer);
-  }, [text, list.filters.search, setFilters]);
+  const search = useListSearch(list);
 
   const { run: reloadSummary } = summary;
   const verify = async (row: PlatformPaymentRow) => {
@@ -201,8 +199,8 @@ const PlatformPaymentsPage = () => {
           search={
             <SearchInput
               placeholder="Search by institution"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
+              value={search.text}
+              onChange={(e) => search.setText(e.target.value)}
             />
           }
           empty={
@@ -218,14 +216,7 @@ const PlatformPaymentsPage = () => {
               }
               actions={
                 list.isFiltered ? (
-                  <Button
-                    onClick={() => {
-                      setText("");
-                      list.resetFilters();
-                    }}
-                  >
-                    Clear filters
-                  </Button>
+                  <Button onClick={search.clear}>Clear filters</Button>
                 ) : (
                   <Button onClick={() => setPicking(true)}>
                     Record payment

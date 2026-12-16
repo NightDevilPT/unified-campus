@@ -2,13 +2,13 @@
 
 import { Plus, SearchX } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { useTenants } from "@/components/context/tenants-context";
 import PageHeader from "@/components/layout/page-header";
 import DataTable from "@/components/shared/data-table";
 import SearchInput from "@/components/shared/search-input";
 import StatusPage from "@/components/shared/status-page";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useListSearch } from "@/hooks/use-api";
 import { cn } from "@/lib/utils";
 import institutionColumns from "./_components/institution-columns";
 import SummaryCards from "./_components/summary-cards";
@@ -34,20 +34,8 @@ const AddButton = ({ outline }: { outline?: boolean }) => (
 
 const PlatformInstitutionsPage = () => {
   const { list, summary } = useTenants();
-  const [text, setText] = useState(list.filters.search);
 
-  // Search the server 300 ms after the last key, not on every key.
-  const { setFilters } = list;
-  useEffect(() => {
-    if (text.trim() === list.filters.search) return;
-    const timer = setTimeout(() => setFilters({ search: text.trim() }), 300);
-    return () => clearTimeout(timer);
-  }, [text, list.filters.search, setFilters]);
-
-  const clearFilters = () => {
-    setText("");
-    list.resetFilters();
-  };
+  const search = useListSearch(list);
 
   return (
     <>
@@ -81,8 +69,8 @@ const PlatformInstitutionsPage = () => {
           search={
             <SearchInput
               placeholder="Search institutions"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
+              value={search.text}
+              onChange={(e) => search.setText(e.target.value)}
             />
           }
           empty={
@@ -103,7 +91,7 @@ const PlatformInstitutionsPage = () => {
               actions={
                 list.isFiltered ? (
                   <>
-                    <Button onClick={clearFilters}>Clear filters</Button>
+                    <Button onClick={search.clear}>Clear filters</Button>
                     <AddButton outline />
                   </>
                 ) : (

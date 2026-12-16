@@ -72,3 +72,23 @@ export const relativeDay = (value: string | Date): string => {
   if (days === 1) return "Yesterday";
   return days < 7 ? `${days} days ago` : formatDate(date);
 };
+
+// "2027-03-31" -> that day at local midnight. Empty or invalid input gives undefined.
+export const parseDay = (
+  value: string | null | undefined,
+): Date | undefined => {
+  if (!value) return undefined;
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+};
+
+// A date picked in a calendar as "YYYY-MM-DD" of the LOCAL day (isoDay uses UTC and would give the day before in
+// time zones ahead of UTC).
+export const toDay = (date: Date): string => date.toLocaleDateString("en-CA");
+
+// The day `days` after a "YYYY-MM-DD" day (negative: before), as "YYYY-MM-DD".
+export const shiftDay = (day: string, days: number): string => {
+  const date = parseDay(day) ?? new Date();
+  date.setDate(date.getDate() + days);
+  return toDay(date);
+};

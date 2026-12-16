@@ -609,6 +609,27 @@ export const saveTenantModules = async (
       },
     };
 
+  // A live institution that has paid: its dates come from the payments, not from this form.
+  if (
+    tenant.status !== "draft" &&
+    before.payment.state === "paid" &&
+    (input.validFrom !== before.validFrom ||
+      input.validUntil !== before.validUntil)
+  )
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        details: [
+          {
+            field: "validUntil",
+            message:
+              "The dates follow the payments. Record a payment to change them.",
+          },
+        ],
+      },
+    };
+
   const wanted = new Map(input.modules.map((m) => [m.code, m]));
   const now = new Date();
   await db.transaction(async (tx) => {

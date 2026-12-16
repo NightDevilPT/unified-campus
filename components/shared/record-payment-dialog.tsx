@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { usePayments } from "@/components/context/payments-context";
+import DatePicker from "@/components/shared/date-picker";
 import FormField from "@/components/shared/form-field";
 import FormPanel from "@/components/shared/form-panel";
 import { FieldGroup } from "@/components/ui/field";
@@ -20,7 +21,7 @@ import type {
   PaymentResult,
   PaymentView,
 } from "@/lib/payments/types";
-import { isoDay } from "@/utils/date";
+import { formatDate, isoDay, shiftDay } from "@/utils/date";
 import { FILE_RULES } from "@/utils/file";
 
 export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
@@ -41,6 +42,7 @@ type RecordPaymentDialogProps = {
   payment?: PaymentView | null; // set: the dialog corrects that payment instead of recording a new one
   inline?: boolean; // true: the form sits on the page (a wizard step) instead of in a dialog; `open` is ignored
   onCancel?: () => void; // inline only: shows a Cancel button
+  accessUntil?: string | null; // end of the paid access that is running now: a new payment then continues the day after it
 };
 
 // "Record payment" and "Edit payment": the fields, an optional proof, and whether to verify at once.
@@ -53,6 +55,7 @@ const RecordPaymentDialog = ({
   payment,
   inline,
   onCancel,
+  accessUntil,
 }: RecordPaymentDialogProps) => {
   const { list } = usePayments();
   const editing = !!payment;
@@ -64,7 +67,9 @@ const RecordPaymentDialog = ({
   );
   const [referenceNo, setReferenceNo] = useState(payment?.referenceNo ?? "");
   const [paidOn, setPaidOn] = useState(payment?.paidOn ?? today);
-  const [periodFrom, setPeriodFrom] = useState(payment?.periodFrom ?? today);
+  const [periodFrom, setPeriodFrom] = useState(
+    payment?.periodFrom ?? (accessUntil ? shiftDay(accessUntil, 1) : today),
+  );
   const [periodTo, setPeriodTo] = useState(payment?.periodTo ?? "");
   const [notes, setNotes] = useState(payment?.notes ?? "");
   const [proof, setProof] = useState<File | null>(null);
@@ -161,36 +166,24 @@ const RecordPaymentDialog = ({
           />
         )}
       </FormField>
+      {!editing && accessUntil && (
+        <p className="text-sm text-muted-foreground">
+          Access is paid until {formatDate(accessUntil)}. This payment continues
+          the day after, so no paid time is lost. Change &quot;Covers from&quot;
+          only if it should start on another day.
+        </p>
+      )}
       <div className="grid grid-cols-3 gap-4">
         <FormField name="paidOn" label="Paid on" error={save.error}>
-          {(c) => (
-            <Input
-              {...c}
-              type="date"
-              value={paidOn}
-              onChange={(e) => setPaidOn(e.target.value)}
-            />
-          )}
+          {(c) => <DatePicker {...c} value={paidOn} onChange={setPaidOn} />}
         </FormField>
         <FormField name="periodFrom" label="Covers from" error={save.error}>
           {(c) => (
-            <Input
-              {...c}
-              type="date"
-              value={periodFrom}
-              onChange={(e) => setPeriodFrom(e.target.value)}
-            />
+            <DatePicker {...c} value={periodFrom} onChange={setPeriodFrom} />
           )}
         </FormField>
         <FormField name="periodTo" label="Covers until" error={save.error}>
-          {(c) => (
-            <Input
-              {...c}
-              type="date"
-              value={periodTo}
-              onChange={(e) => setPeriodTo(e.target.value)}
-            />
-          )}
+          {(c) => <DatePicker {...c} value={periodTo} onChange={setPeriodTo} />}
         </FormField>
       </div>
       {!editing && (

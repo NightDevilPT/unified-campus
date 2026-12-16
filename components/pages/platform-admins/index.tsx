@@ -1,13 +1,14 @@
 "use client";
 
 import { Plus, SearchX } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAdmins } from "@/components/context/admins-context";
 import PageHeader from "@/components/layout/page-header";
 import DataTable from "@/components/shared/data-table";
 import SearchInput from "@/components/shared/search-input";
 import StatusPage from "@/components/shared/status-page";
 import { Button } from "@/components/ui/button";
+import { useListSearch } from "@/hooks/use-api";
 import adminColumns from "./_components/admin-columns";
 import AddAdminDialog from "./_components/add-admin-dialog";
 
@@ -21,21 +22,9 @@ const TABS = [
 // People who sign in to this portal (wireframe: Platform admins).
 const PlatformAdminsPage = () => {
   const { list } = useAdmins();
-  const [text, setText] = useState(list.filters.search);
   const [adding, setAdding] = useState(false);
 
-  // Search the server 300 ms after the last key, not on every key.
-  const { setFilters } = list;
-  useEffect(() => {
-    if (text.trim() === list.filters.search) return;
-    const timer = setTimeout(() => setFilters({ search: text.trim() }), 300);
-    return () => clearTimeout(timer);
-  }, [text, list.filters.search, setFilters]);
-
-  const clearFilters = () => {
-    setText("");
-    list.resetFilters();
-  };
+  const search = useListSearch(list);
 
   return (
     <>
@@ -72,8 +61,8 @@ const PlatformAdminsPage = () => {
           search={
             <SearchInput
               placeholder="Search platform admins"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
+              value={search.text}
+              onChange={(e) => search.setText(e.target.value)}
             />
           }
           empty={
@@ -89,7 +78,7 @@ const PlatformAdminsPage = () => {
               }
               actions={
                 list.isFiltered ? (
-                  <Button onClick={clearFilters}>Clear filters</Button>
+                  <Button onClick={search.clear}>Clear filters</Button>
                 ) : null
               }
             />

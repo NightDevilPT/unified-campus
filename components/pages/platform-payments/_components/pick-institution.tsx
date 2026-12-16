@@ -2,22 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import FormField from "@/components/shared/form-field";
 import FormPanel from "@/components/shared/form-panel";
+import InstitutionSelect from "@/components/shared/institution-select";
+import type { SearchOption } from "@/components/shared/search-select";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useApiResource, type ListFilters } from "@/hooks/use-api";
-import { api } from "@/lib/services/api/api.service";
-import type { TenantListItem } from "@/lib/tenants/types";
+import type { TenantStatus } from "@/lib/tenants/types";
+
+// Archived ones take no payments; a draft can take its first one once its dates are saved (step 2).
+const PAYABLE: TenantStatus[] = ["draft", "active", "suspended"];
 
 // "Record payment" from the platform-wide screen: a payment always belongs to one institution, so the
-// user picks it first and continues on that institution's payments tab (the one place payments are
-// recorded).
+// user picks it first (by typing its name) and continues on that institution's payments tab (the one
+// place payments are recorded).
 const PickInstitution = ({
   open,
   onOpenChange,
@@ -26,22 +23,7 @@ const PickInstitution = ({
   onOpenChange: (open: boolean) => void;
 }) => {
   const router = useRouter();
-  const [id, setId] = useState("");
-  // The institutions to choose from (one page of 100 is plenty for a picker).
-  const institutions = useApiResource<
-    TenantListItem,
-    ListFilters,
-    Record<string, never>
-  >({
-    filters: { page: 1, pageSize: 100 },
-    list: (filters, signal) =>
-      api.list<TenantListItem>("/api/platform/tenants", {
-        params: filters,
-        signal,
-      }),
-  });
-  // Archived ones take no payments; a draft needs its validity dates first (step 2).
-  const items = institutions.items.filter((t) => t.status !== "archived");
+  const [picked, setPicked] = useState<SearchOption | null>(null);
 
   return (
     <FormPanel
@@ -50,7 +32,8 @@ const PickInstitution = ({
       formId="pick-institution"
       onSubmit={(e) => {
         e.preventDefault();
-        if (id) router.push(`/platform/institutions/${id}?tab=payments`);
+        if (picked)
+          router.push(`/platform/institutions/${picked.value}?tab=payments`);
       }}
       dialog={{ open, onOpenChange }}
       actions={
@@ -62,28 +45,22 @@ const PickInstitution = ({
           >
             Cancel
           </Button>
-          <Button type="submit" form="pick-institution" disabled={!id}>
+          <Button type="submit" form="pick-institution" disabled={!picked}>
             Continue
           </Button>
         </>
       }
     >
-      <Select
-        value={id}
-        onValueChange={(v) => setId(v ?? "")}
-        items={items.map((t) => ({ value: t.id, label: t.name }))}
-      >
-        <SelectTrigger className="w-full" aria-label="Institution">
-          <SelectValue placeholder="Choose an institution" />
-        </SelectTrigger>
-        <SelectContent>
-          {items.map((t) => (
-            <SelectItem key={t.id} value={t.id}>
-              {t.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <FormField name="institution" label="Institution">
+        {(c) => (
+          <InstitutionSelect
+            id={c.id}
+            value={picked}
+            onChange={setPicked}
+            statuses={PAYABLE}
+          />
+        )}
+      </FormField>
     </FormPanel>
   );
 };

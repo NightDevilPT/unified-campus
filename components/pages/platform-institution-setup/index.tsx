@@ -6,13 +6,13 @@ import { useEffect, useState } from "react";
 import { useBreadcrumbLabel } from "@/components/context/breadcrumb-context";
 import { useTenants } from "@/components/context/tenants-context";
 import PageHeader from "@/components/layout/page-header";
+import ModulesStep from "@/components/shared/modules-step";
 import Stepper from "@/components/shared/stepper";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TenantDraft } from "@/lib/tenants/types";
 import DetailsStep from "./_components/details-step";
-import ModulesStep from "./_components/modules-step";
 import PaymentStep from "./_components/payment-step";
 import ReviewStep from "./_components/review-step";
 

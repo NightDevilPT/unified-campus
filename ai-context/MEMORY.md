@@ -14,6 +14,10 @@ The **Super Admin portal only**. The tenant schema and tenant portal (tasks 10 t
 - Payments: record, edit, verify, void; `applyPayment` links verified payments to access; platform page `/platform/payments` and payment page `/platform/payments/[paymentId]`
 - Permission catalog
 - Audit log page `/platform/audit-log`
+- Payment dates: a new payment continues the day after the running paid access (`accessUntil` of `RecordPaymentDialog`), else starts today; the user can change it. Existing payments are never marked expired (access = latest verified `period_to`)
+- Dates in forms and filters use `components/shared/date-picker.tsx` (value "YYYY-MM-DD"); never `<Input type="date">`
+- Dates of a live institution with a verified payment are locked in Module management (server refuses changes); extend access by recording a payment
+- Module management `/platform/modules` (`components/pages/platform-modules`: institution autocomplete (`components/shared/search-select.tsx`, debounced server search) + the wizard step-2 form, now shared as `components/shared/modules-step.tsx` in editing mode; same API `GET/PUT /api/platform/tenants/[id]/modules`; live institutions only; core modules can be switched off like in the wizard)
 - Platform admins `/platform/admins` (`lib/platform-admins/`; new admin is `invited` and gets an emailed link to choose a password, 30 min, resend available; `resetPassword` also accepts `invited` and makes the user `active`)
 - Dashboard `/platform` (usage cards show "Not measured yet" until the Phase 3 measurement job exists)
 

@@ -2,10 +2,10 @@
 
 import { ScrollText, SearchX } from "lucide-react";
 import PageHeader from "@/components/layout/page-header";
+import DatePicker from "@/components/shared/date-picker";
 import DataTable from "@/components/shared/data-table";
 import StatusPage from "@/components/shared/status-page";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -109,21 +109,23 @@ const PlatformAuditLogPage = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <Input
-                type="date"
+              <DatePicker
                 aria-label="From"
+                placeholder="From"
                 className="w-40"
+                clearable
                 value={filters.from}
                 max={filters.to || undefined}
-                onChange={(e) => setFilters({ from: e.target.value })}
+                onChange={(v) => setFilters({ from: v })}
               />
-              <Input
-                type="date"
+              <DatePicker
                 aria-label="To"
+                placeholder="To"
                 className="w-40"
+                clearable
                 value={filters.to}
                 min={filters.from || undefined}
-                onChange={(e) => setFilters({ to: e.target.value })}
+                onChange={(v) => setFilters({ to: v })}
               />
             </>
           }

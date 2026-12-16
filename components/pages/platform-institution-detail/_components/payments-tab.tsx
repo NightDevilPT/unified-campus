@@ -23,7 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { PaymentView } from "@/lib/payments/types";
 import type { TenantOverview } from "@/lib/tenants/types";
 import { formatMoney } from "@/utils/currency";
-import { formatDate, isoDay } from "@/utils/date";
+import { formatDate, isoDay, toDay } from "@/utils/date";
 import { capitalize } from "@/utils/text";
 
 const STATE_TEXT = {
@@ -141,6 +141,12 @@ const PaymentsTab = ({ tenant }: { tenant: TenantOverview }) => {
   const change = list.actions.change;
   const sub = tenant.subscription;
   const archived = tenant.status === "archived";
+  // Paid access that has not ended yet: the next payment continues after it. A trial, an expired, suspended
+  // or cancelled subscription has no paid time to continue, so a payment starts today.
+  const runningUntil =
+    sub?.status === "active" && sub.validUntil >= toDay(new Date())
+      ? sub.validUntil
+      : null;
 
   // A payment can move the access dates: read the institution again.
   const reloadOverview = () => void overview.run(tenant.id);
@@ -311,6 +317,8 @@ const PaymentsTab = ({ tenant }: { tenant: TenantOverview }) => {
       )}
 
       <RecordPaymentDialog
+        key={`record-${runningUntil}`} // starts again when the access date moves, so the dates are suggested anew
+        accessUntil={runningUntil}
         open={recording}
         onOpenChange={setRecording}
         onDone={reloadOverview}

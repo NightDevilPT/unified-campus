@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTenants } from "@/components/context/tenants-context";
 import CheckItem from "@/components/shared/check-item";
+import DatePicker from "@/components/shared/date-picker";
 import FormField from "@/components/shared/form-field";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -211,13 +211,12 @@ const ReviewForm = ({
                     error={activate.error}
                   >
                     {(c) => (
-                      <Input
+                      <DatePicker
                         {...c}
-                        type="date"
                         value={trialEndsAt}
                         min={setup.validFrom}
                         max={setup.validUntil}
-                        onChange={(e) => setTrialEndsAt(e.target.value)}
+                        onChange={setTrialEndsAt}
                       />
                     )}
                   </FormField>
