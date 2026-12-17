@@ -25,7 +25,7 @@ The **Super Admin portal only**. The tenant schema and tenant portal (tasks 10 t
 **Not built**
 - Module management, platform admins, databases screen
 - Email settings (needs `email_templates`, `email_log` tables) and form builder (needs `form_*` tables)
-- Institution detail tabs: Modules, Forms, Tenant Admins, Database
+- Institution detail tabs: Forms, Tenant Admins (Modules and Database tabs are done)
 - Receipt email, gateway webhook idempotency
 - Audit log: `occurredAt` index, "Who" filter, Export
 

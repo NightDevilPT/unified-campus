@@ -81,7 +81,7 @@ Loose ends to tidy (small, can be done alongside task 2):
 - [x] Database URL step: encrypt and store in `tenant_databases`, health check, replace URL (never return it)
 - [x] Connection test function (`dbService.testConnection`, used by the wizard and later the daily job)
 - [~] APIs in `app/api/platform/tenants/`: list, summary, create draft, get, edit (draft and live), slug check, test connection, modules (get, save), activate, overview, archive (DELETE) and status change (suspend, resume: `POST .../status`) done.
-- [~] Screens: institutions list (B2) with row actions (view, edit, delete), wizard steps 1 to 3 (B4), detail overview (B5) with breadcrumb, Dashboard (B1) and payment badge done. The detail tabs (Modules, Forms, Tenant Admins, Database) pending.
+- [~] Screens: institutions list (B2) with row actions (view, edit, delete), wizard steps 1 to 3 (B4), detail overview (B5) with breadcrumb, Dashboard (B1) and payment badge done. Detail tabs Modules (the shared `ModulesStep` in editing mode) and Database (health and a link to the database page) done, shown for active and suspended institutions. Forms and Tenant Admins tabs pending.
 - [x] Every change writes an audit row with `auditService.record`: `tenant.created`, `tenant.updated`, `tenant.modules_updated`, `tenant.activated`, `tenant.archived` (suspend and resume will add theirs)
 - [x] Create API wrapped with `idempotencyService.run`; every route answers unexpected errors with `response.unexpected`
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useBreadcrumbLabel } from "@/components/context/breadcrumb-context";
 import { useTenants } from "@/components/context/tenants-context";
 import PageHeader from "@/components/layout/page-header";
@@ -16,6 +16,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ModulesStep from "@/components/shared/modules-step";
+import DbHealthBadge from "@/components/shared/db-health-badge";
 import PaymentsTab from "./_components/payments-tab";
 import type { TenantOverview } from "@/lib/tenants/types";
 import { daysLeft, formatDate, percentElapsed } from "@/utils/date";
@@ -57,8 +59,14 @@ const Overview = ({ t }: { t: TenantOverview }) => {
   const router = useRouter();
   const { overview } = useTenants();
   useBreadcrumbLabel(t.name);
+  const param = useSearchParams().get("tab");
+  const live = t.status === "active" || t.status === "suspended";
   const tab =
-    useSearchParams().get("tab") === "payments" ? "payments" : "overview";
+    param === "payments" ||
+    (live && (param === "modules" || param === "database"))
+      ? param
+      : "overview";
+  const [round, setRound] = useState(0); // a new value remounts the modules form, so it shows what is stored
   const sub = t.subscription;
   const left = sub ? daysLeft(sub.validUntil) : null;
   const subscriptionLabel = sub
@@ -73,14 +81,14 @@ const Overview = ({ t }: { t: TenantOverview }) => {
       <PageHeader
         title={t.name}
         description={`/tenant/${t.slug}`}
-        actions={
-          <InstitutionActions
-            hideView
-            tenant={t}
-            onDeleted={() => router.push(LIST)}
-            onChanged={() => void overview.run(t.id)}
-          />
-        }
+        // actions={
+        //   <InstitutionActions
+        //     hideView
+        //     tenant={t}
+        //     onDeleted={() => router.push(LIST)}
+        //     onChanged={() => void overview.run(t.id)}
+        //   />
+        // }
       />
       <div className="flex flex-col gap-5 px-5 py-6">
         <div className="flex flex-wrap items-center gap-3">
@@ -105,6 +113,8 @@ const Overview = ({ t }: { t: TenantOverview }) => {
             <TabsTrigger value="payments">
               Subscription and payments
             </TabsTrigger>
+            {live && <TabsTrigger value="modules">Modules</TabsTrigger>}
+            {live && <TabsTrigger value="database">Database</TabsTrigger>}
           </TabsList>
           <TabsContent value="overview" className="flex flex-col gap-5 pt-4">
             <div className="flex flex-wrap items-start gap-4">
@@ -225,6 +235,38 @@ const Overview = ({ t }: { t: TenantOverview }) => {
           <TabsContent value="payments" className="pt-4">
             <PaymentsTab tenant={t} />
           </TabsContent>
+          {live && (
+            <TabsContent value="modules" className="pt-4">
+              <ModulesStep
+                key={`${t.id}-${round}`}
+                draft={{ id: t.id }}
+                editing
+                onBack={() => setRound((r) => r + 1)}
+                onSaved={() => void overview.run(t.id)} // refreshes the "Modules on" count
+              />
+            </TabsContent>
+          )}
+          {live && (
+            <TabsContent value="database" className="pt-4">
+              <Card>
+                <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <div className="text-base font-bold">Database</div>
+                    <div className="text-[13px] text-muted-foreground">
+                      {t.database?.host ?? "No database set"}
+                    </div>
+                    {t.database && <DbHealthBadge health={t.database.health} />}
+                  </div>
+                  <Link
+                    href={`/platform/databases/${t.id}`}
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    Open database configuration
+                  </Link>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </>
